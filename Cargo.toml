@@ -19,6 +19,8 @@ repository = "https://github.com/Roboport-Tecnologia/mitsuami-extras"
 mitsuami = "2.5.4"
 mitsuami-test = "2.5.4"
 mitsuami-ffi = { git = "https://github.com/Roboport-Tecnologia/mitsuami", tag = "v2.5.4" }
+# The C header, generated from mitsuami-extras-ffi's source (its tests/header.rs).
+cbindgen = { version = "0.29", default-features = false }
 
 [patch."https://github.com/Roboport-Tecnologia/mitsuami"]
 mitsuami = "=2.5.4"

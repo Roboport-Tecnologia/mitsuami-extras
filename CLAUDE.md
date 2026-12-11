@@ -17,3 +17,5 @@ widgets every platform has natively; these are the rest.
 - `crates/mitsuami-extras-ffi` is the C ABI, in one library with mitsuami's
   (`docs/ARCHITECTURE.md` §4): `cargo build -p mitsuami-extras-ffi`, and
   point bindings at `target/debug/libmitsuami_extras_ffi.dylib`.
+  Its header is generated: after changing the ABI, run
+  `MITSUAMI_UPDATE_SNAPSHOTS=1 cargo test -p mitsuami-extras-ffi --test header`.

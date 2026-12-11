@@ -50,6 +50,12 @@ is the published crate. `mitsuami-ffi` isn't published, so it comes from the
 same release's tag, with a patch that puts it on the published `mitsuami`
 too: without it, the tag's own `mitsuami` would be a second copy.
 
+Its C header, `include/mitsuami/mitsuami_extras.h`, is generated from the
+crate's source by cbindgen (`tests/header.rs`, which fails when it's
+stale), and includes mitsuami's `mitsuami.h`, which sits next to it once
+installed. `links = "mitsuami-extras"` publishes the include folder to
+crates that package the library for C (`DEP_MITSUAMI_EXTRAS_INCLUDE`).
+
 ## 5. Widgets
 
 ### 5.1 TextAreaWithPlaceholder
