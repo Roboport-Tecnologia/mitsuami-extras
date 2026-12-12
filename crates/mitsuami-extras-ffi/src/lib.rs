@@ -122,6 +122,8 @@ fn state(column: MimiNode, what: &str) -> Result<State> {
 /// and `area` are valid for writes.
 ///
 /// @errors node
+/// @param column kind=MIMI_NODE_KIND_CONTAINER
+/// @param area kind=MIMI_NODE_KIND_TEXT_AREA
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mimiCreateTextAreaROP(
     instance: MimiInstance,
@@ -219,6 +221,7 @@ impl View for Adopt {
 /// `column` is valid for a write.
 ///
 /// @errors node
+/// @param column kind=MIMI_NODE_KIND_CONTAINER
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mimiCreateFieldWithErrorROP(
     instance: MimiInstance,
