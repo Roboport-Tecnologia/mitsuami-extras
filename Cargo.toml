@@ -12,15 +12,17 @@ repository = "https://github.com/Roboport-Tecnologia/mitsuami-extras"
 
 # Caret versions: extras is a library, and an exact one would hold its users
 # to that one release of mitsuami.
-# mitsuami's C ABI isn't published, so it comes from the same release's tag.
-# The patch keeps that build on the published mitsuami, exactly the tag's:
-# two copies in one process would be two cores (`docs/ARCHITECTURE.md` §4).
+# mitsuami's C ABI isn't published or released yet: it comes from mitsuami's
+# c-api branch, and the patches put mitsuami and its test kit on that branch
+# too: two copies in one process would be two cores (`docs/ARCHITECTURE.md`
+# §4). Back to the release's tag once c-api is released.
 [workspace.dependencies]
 mitsuami = "2.5.4"
 mitsuami-test = "2.5.4"
-mitsuami-ffi = { git = "https://github.com/Roboport-Tecnologia/mitsuami", tag = "v2.5.4" }
+mitsuami-ffi = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }
 # The C header, generated from mitsuami-extras-ffi's source (its tests/header.rs).
 cbindgen = { version = "0.29", default-features = false }
 
-[patch."https://github.com/Roboport-Tecnologia/mitsuami"]
-mitsuami = "=2.5.4"
+[patch.crates-io]
+mitsuami = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }
+mitsuami-test = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }

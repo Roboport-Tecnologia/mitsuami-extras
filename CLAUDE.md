@@ -11,7 +11,9 @@ widgets every platform has natively; these are the rest.
   §7.3). Follow mitsuami's `CLAUDE.md` for conventions, testing, and
   type-checking the other platforms from macOS.
 - Depends on the published `mitsuami`, and on `mitsuami-ffi`, which isn't
-  published, from the same release's tag. If a widget needs something
+  published, from git: mitsuami's `c-api` branch until it's released, then
+  the release's tag. Patches hold `mitsuami` and `mitsuami-test` on the
+  same commit. If a widget needs something
   mitsuami lacks, add it there first; until mitsuami publishes it, the
   workspace builds against the sibling checkout (`../mitsuami`).
 - `crates/mitsuami-extras-ffi` is the C ABI, in one library with mitsuami's

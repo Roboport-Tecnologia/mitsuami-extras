@@ -749,8 +749,7 @@ dependencies = [
 [[package]]
 name = "mitsuami"
 version = "2.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1f038e2c894cde36898320d1acb84f806a795d3855331e5773a4181593baa6fc"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#99042990abb64b805168c75cb99e33dbd528a281"
 dependencies = [
  "mitsuami-appkit",
  "mitsuami-core",
@@ -765,8 +764,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-appkit"
 version = "2.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c277f24e143dda3fa1ac810ebb00294eac3d1429089b81b305caba20b45dbfbc"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#99042990abb64b805168c75cb99e33dbd528a281"
 dependencies = [
  "block2",
  "dispatch2",
@@ -786,8 +784,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-core"
 version = "2.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7f9813ac0a9b946086d440457d279fd115573c0aa90ae46cbc74bbb83ef18f24"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#99042990abb64b805168c75cb99e33dbd528a281"
 dependencies = [
  "fluent-bundle",
  "fluent-langneg",
@@ -822,7 +819,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-ffi"
 version = "2.5.4"
-source = "git+https://github.com/Roboport-Tecnologia/mitsuami?tag=v2.5.4#56459e5cdf896ddbe57808d4fa8e8fe12f7fb790"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#99042990abb64b805168c75cb99e33dbd528a281"
 dependencies = [
  "mitsuami",
  "png",
@@ -831,8 +828,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-gtk"
 version = "2.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f8bf4d50323d6b8c2396b736d5eef1151a453dd9a45296dc47d29c849abb4751"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#99042990abb64b805168c75cb99e33dbd528a281"
 dependencies = [
  "gtk4",
  "libadwaita",
@@ -845,8 +841,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-headless"
 version = "2.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3773148e8dfb149480f21a4d4dc9da5e083284ea259bbdf57516af06d2d33a78"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#99042990abb64b805168c75cb99e33dbd528a281"
 dependencies = [
  "mitsuami-core",
 ]
@@ -854,8 +849,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-kirigami"
 version = "2.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9ff0b4622bacc51876c1da3c698f8083a2d91fdd139dbdf1c715dcdc17691113"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#99042990abb64b805168c75cb99e33dbd528a281"
 dependencies = [
  "cc",
  "glib",
@@ -868,8 +862,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-linux"
 version = "2.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "42717acbd8a3d419f79e32a7f05766b29ace13a0a57a2f4054ef1c577ebaff47"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#99042990abb64b805168c75cb99e33dbd528a281"
 dependencies = [
  "gio",
  "glib",
@@ -884,8 +877,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-macros"
 version = "2.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fbcda7540ae21df6f3e3be423a2693b2bfd1e980e73860ccc33031523c4928e3"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#99042990abb64b805168c75cb99e33dbd528a281"
 dependencies = [
  "fluent-syntax",
  "proc-macro2",
@@ -897,8 +889,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-reactive"
 version = "2.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0ca6248833fe263b29011a69373a01da1c147fd94497563e1fa7c75d0f7a2a72"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#99042990abb64b805168c75cb99e33dbd528a281"
 dependencies = [
  "slotmap",
 ]
@@ -906,8 +897,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-test"
 version = "2.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "978a95ae10bb3b96bd54287476155607f6a43c7c1807575491417be522984436"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#99042990abb64b805168c75cb99e33dbd528a281"
 dependencies = [
  "inventory",
  "mitsuami-appkit",
@@ -925,8 +915,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-test-macros"
 version = "2.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec21ca922cb40e32319b977151f802ca973501733806fff8c9ae78db4b7940f2"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#99042990abb64b805168c75cb99e33dbd528a281"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -936,8 +925,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-widgets"
 version = "2.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "faf58abb1372183ded8b605b1d81b24ff859743d32019a75ddf355e3bda07a30"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#99042990abb64b805168c75cb99e33dbd528a281"
 dependencies = [
  "mitsuami-core",
  "mitsuami-reactive",
@@ -946,8 +934,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-winui"
 version = "2.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c1e18f68d2e4f389649b537dea9cd83a8e2696593d41f9275ad1bba978889b98"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#99042990abb64b805168c75cb99e33dbd528a281"
 dependencies = [
  "mitsuami-core",
  "mitsuami-widgets",

@@ -46,9 +46,10 @@ ABIs can't be separate libraries. Language bindings (C# first, in
 built with mitsuami's builder API in a scope `mitsuami-ffi` disposes with
 the node (`mitsuami_ffi::extend`); its nodes are mitsuami's, so mitsuami's
 functions size, place and destroy them and hear their events. `mitsuami`
-is the published crate. `mitsuami-ffi` isn't published, so it comes from the
-same release's tag, with a patch that puts it on the published `mitsuami`
-too: without it, the tag's own `mitsuami` would be a second copy.
+is the published crate. `mitsuami-ffi` isn't published, so it comes from
+git: for now mitsuami's `c-api` branch, where the C ABI is, and once that's
+released, the release's tag. Patches put `mitsuami` (and its test kit) on
+the same commit: without them, the git `mitsuami` would be a second copy.
 
 Its C header, `include/mitsuami/mitsuami_extras.h`, is generated from the
 crate's source by cbindgen (`tests/header.rs`, which fails when it's
