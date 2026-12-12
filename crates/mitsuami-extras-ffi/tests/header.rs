@@ -4,8 +4,8 @@
 //! when either is stale, and `MITSUAMI_UPDATE_SNAPSHOTS=1` writes them.
 
 fn main() {
-    mitsuami_ffi_gen::generate(&mitsuami_ffi_gen::Library {
-        dir: env!("CARGO_MANIFEST_DIR").into(),
-        core: Some(env!("MITSUAMI_FFI_DIR").into()),
-    });
+    mitsuami_ffi_gen::generate(&mitsuami_ffi_gen::Library::extension(
+        env!("CARGO_MANIFEST_DIR"),
+        env!("MITSUAMI_FFI_DIR"),
+    ));
 }
