@@ -103,3 +103,34 @@ fn set_label(id: u32, text: &str) {
 }
 
 mitsuami_test::main!();
+
+/// A field's error marks the field and shows under it, and goes when
+/// cleared.
+#[mitsuami_test::test]
+async fn a_field_shows_its_error_while_it_has_one(app: TestApp) {
+    attach(app.ui());
+    let field = mitsuami_create(MitsuamiKind::TextInput as u32);
+    assert_ne!(field, 0);
+    let name = "Name";
+    assert!(unsafe { mitsuami_set_text(field, MitsuamiTextProp::A11yLabel as u32, name.as_ptr(), name.len()) });
+    let column = mitsuami_extras_create_field_with_error(field, field);
+    assert_ne!(column, 0);
+    app.mount(move || Adopt(column));
+    app.settle().await;
+    let error = || {
+        app.ui().props(NodeId::from_raw(field)).iter().find_map(|p| match p {
+            Prop::Error(e) => Some(e.clone()),
+            _ => None,
+        })
+    };
+
+    assert!(unsafe { mitsuami_extras_field_set_error(column, str("Too short")) });
+    app.settle().await;
+    assert_eq!(error(), Some(Some("Too short".to_string())));
+    app.expect(by_text("Too short")).to_be_visible().await;
+
+    assert!(unsafe { mitsuami_extras_field_set_error(column, str("")) });
+    app.settle().await;
+    assert_eq!(error().flatten(), None);
+    app.expect(by_text("Too short")).to_be_hidden().await;
+}
