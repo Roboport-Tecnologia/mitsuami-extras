@@ -287,3 +287,8 @@ pub unsafe extern "C" fn mimiSetFieldErrorROP(column: MimiNode, error: *const c_
         Ok(())
     })
 }
+
+// The unit tests' binary is a library of its own, with this extension.
+// MSVC's linker wants the list even where nothing reads it.
+#[cfg(test)]
+mitsuami_ffi::extensions![self];
