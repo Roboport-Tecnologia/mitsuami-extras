@@ -1,158 +1,289 @@
-//! mitsuami-extras over a C ABI, in one library with mitsuami's
-//! (`mitsuami-ffi`, whose functions it exports too): two copies of mitsuami
-//! in one process would be two cores. Bindings load this library in place
-//! of mitsuami's. Its nodes are mitsuami's, so mitsuami's functions place,
-//! size and destroy them, and hear their events.
+//! mitsuami-extras' widgets as `MIMI_ROP_extras`, an extension to
+//! mitsuami's C API (mitsuami-ffi's `DESIGN.md` §10): a library that lists
+//! it (`mitsuami_ffi::extensions![mitsuami_extras_ffi]`, as libmitsuami
+//! does) has its functions, which an app gets once its instance enables
+//! it. Its controls are mitsuami nodes, built in the same `Ui`, so the
+//! core's functions place, size and destroy them and hear their events.
+//! Written with `mitsuami_ffi::extend` alone, as a third party's would be.
 
-use mitsuami::core::{NodeId, Prop, Ui, View};
+// The C names: mimiCreateTextAreaROP, userData.
+#![allow(non_snake_case)]
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::ffi::{c_char, c_void};
+
+use mitsuami::core::{NodeId, Prop, Ui, View, WidgetKind};
 use mitsuami::prelude::*;
 use mitsuami::reactive::{Owner, on_cleanup};
 use mitsuami_extras::{FieldWithError, TextAreaWithPlaceholder};
-use mitsuami_ffi::MitsuamiStr;
-use mitsuami_ffi::extend::{guard, keep, string, ui};
+use mitsuami_ffi::extend::{self, Error, Extension, Result};
+use mitsuami_ffi::{MimiInstance, MimiNode, MimiResult, MimiStructureType};
 
-pub use mitsuami_ffi;
+/// The extension, as the library lists it.
+pub static EXTENSION: Extension = Extension {
+    name: "MIMI_ROP_extras",
+    version: 1,
+    number: 1,
+    requires: &[],
+    functions: &[
+        mitsuami_ffi::function!(mimiCreateTextAreaROP),
+        mitsuami_ffi::function!(mimiSetTextAreaValueROP),
+        mitsuami_ffi::function!(mimiSetTextAreaPlaceholderROP),
+        mitsuami_ffi::function!(mimiCreateFieldWithErrorROP),
+        mitsuami_ffi::function!(mimiSetFieldErrorROP),
+    ],
+    kinds: &[],
+};
 
-/// A text area's value and placeholder, which the hint follows.
-struct TextAreaState {
-    value: Signal<String>,
-    placeholder: Signal<String>,
+pub const MIMI_TYPE_TEXT_AREA_CREATE_INFO_ROP: MimiStructureType = 1000000001;
+pub const MIMI_TYPE_FIELD_WITH_ERROR_CREATE_INFO_ROP: MimiStructureType = 1000000002;
+
+/// What `mimiCreateTextAreaROP` makes: a text area with a placeholder on
+/// every platform, in a column it fills.
+#[repr(C)]
+pub struct MimiTextAreaCreateInfoROP {
+    pub r#type: MimiStructureType,
+    pub next: *const c_void,
+    /// The node the column is appended to as it's made; `MIMI_NULL_HANDLE`:
+    /// in no tree yet.
+    ///
+    /// @optional
+    pub parent: MimiNode,
+    /// Given back in the column's events.
+    pub userData: *mut c_void,
+    /// Given back in the text area's events: `TEXT_CHANGED` as the user
+    /// types.
+    pub areaUserData: *mut c_void,
+    /// What shows while it's empty.
+    pub placeholder: *const c_char,
+    /// Its text to start with.
+    pub value: *const c_char,
+}
+
+/// What `mimiCreateFieldWithErrorROP` makes: a column holding a field (or
+/// a row with it and its buttons) and, under it, the field's error.
+#[repr(C)]
+pub struct MimiFieldWithErrorCreateInfoROP {
+    pub r#type: MimiStructureType,
+    pub next: *const c_void,
+    /// @optional
+    pub parent: MimiNode,
+    /// Given back in the column's events.
+    pub userData: *mut c_void,
+    /// What goes in the column: the field, or a row with it. It moves
+    /// there from wherever it was.
+    pub content: MimiNode,
+    /// The text field the error marks: `content` itself, or a node in it.
+    pub field: MimiNode,
+}
+
+mitsuami_ffi::mimi_structure!(
+    MimiTextAreaCreateInfoROP = MIMI_TYPE_TEXT_AREA_CREATE_INFO_ROP,
+    MimiFieldWithErrorCreateInfoROP = MIMI_TYPE_FIELD_WITH_ERROR_CREATE_INFO_ROP,
+);
+
+/// A text area's value and placeholder, which the hint follows; and a
+/// field's error, which its message and the field follow. By column.
+#[derive(Clone, Copy)]
+enum State {
+    TextArea { value: Signal<String>, placeholder: Signal<String> },
+    Field { error: Signal<Option<String>> },
 }
 
 thread_local! {
-    static TEXT_AREAS: std::cell::RefCell<std::collections::HashMap<u32, TextAreaState>> =
-        std::cell::RefCell::new(std::collections::HashMap::new());
+    static STATES: RefCell<HashMap<u64, State>> = RefCell::new(HashMap::new());
 }
 
-/// A text area with a placeholder on every platform
-/// (`TextAreaWithPlaceholder`): a column holding the platform's text area,
-/// which grows to fill it. Returns the column, which is sized and placed
-/// as any node; `*area` gets the text area, for its other props (its
-/// accessible name, lines, read-only) and its events (`Changed` as the
-/// user types). Set its value with `mitsuami_extras_text_area_set_value`,
-/// not on the text area, so the hint follows it. 0 on failure.
+/// Keeps a column's state while its owner lives: with the node.
+fn keep(id: NodeId, owner: &Owner, state: State) {
+    let raw = id.raw();
+    STATES.with(|s| s.borrow_mut().insert(raw, state));
+    owner.with(|| on_cleanup(move || _ = STATES.with(|s| s.borrow_mut().remove(&raw))));
+}
+
+fn state(column: MimiNode, what: &str) -> Result<State> {
+    extend::node(column)?;
+    STATES
+        .with(|s| s.borrow().get(&column.0).copied())
+        .ok_or_else(|| Error::of("column", "kind", format!("node {} isn't an extras {what}", column.0)))
+}
+
+/// Makes a text area with a placeholder on every platform, as
+/// `TextAreaWithPlaceholder`: `*column`, sized and placed as any node,
+/// holding `*area`, the platform's text area, which grows to fill it. Set
+/// the text area's other properties (its accessible name, lines, read
+/// only) on `*area`, and its text and placeholder with
+/// `mimiSetTextAreaValueROP` and `mimiSetTextAreaPlaceholderROP`, so the
+/// hint follows them.
 ///
 /// # Safety
-/// `placeholder` is a string as mitsuami's functions take them; `area` is
-/// null or points to a `u32`.
+/// `createInfo` points to a valid `MimiTextAreaCreateInfoROP`; `column`
+/// and `area` are valid for writes.
+///
+/// @errors node
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn mitsuami_extras_create_text_area(placeholder: MitsuamiStr, area: *mut u32) -> u32 {
-    guard(|| {
-        let ui = ui()?;
-        let placeholder = unsafe { string(placeholder)? };
+pub unsafe extern "C" fn mimiCreateTextAreaROP(
+    instance: MimiInstance,
+    createInfo: *const MimiTextAreaCreateInfoROP,
+    column: *mut MimiNode,
+    area: *mut MimiNode,
+) -> MimiResult {
+    extend::extension_api(&EXTENSION, "mimiCreateTextAreaROP", &[("instance", instance.0)], || {
+        let column_out = unsafe { extend::out_ref(column, "column")? };
+        let area_out = unsafe { extend::out_ref(area, "area")? };
+        let (info, _) = unsafe { extend::input(createInfo, "createInfo", &[])? };
+        let ui = extend::instance_ui(instance)?;
+        let placeholder = unsafe { extend::text(info.placeholder, "createInfo.placeholder")? };
+        let start = unsafe { extend::text(info.value, "createInfo.value")? };
+        let parent = extend::new_parent(&ui, info.parent, WidgetKind::Container)?;
         let owner = Owner::new_root();
         let (id, inner, state) = owner.with(|| {
-            let value = signal(String::new());
+            let value = signal(start);
             let hint = signal(placeholder);
             let inner = node_ref();
             let id =
                 TextAreaWithPlaceholder::new(TextArea::new().bind(value).node_ref(inner), value, move || hint.get())
                     .build(&ui);
-            (id, inner, TextAreaState { value, placeholder: hint })
+            (id, inner, State::TextArea { value, placeholder: hint })
         });
-        let inner = inner.get_untracked().ok_or("the text area wasn't built")?;
-        if !area.is_null() {
-            unsafe { *area = inner.raw() };
+        let inner = inner.get_untracked().ok_or_else(|| extend::internal("the text area wasn't built"))?;
+        keep(id, &owner, state);
+        extend::adopt(&ui, inner, info.areaUserData, None, None);
+        extend::adopt(&ui, id, info.userData, Some(owner), parent);
+        *column_out = id.into();
+        *area_out = inner.into();
+        Ok(())
+    })
+}
+
+/// Sets a text area's text, which the user then edits: the hint shows
+/// while it's empty. `column` is the one `mimiCreateTextAreaROP` made.
+///
+/// # Safety
+/// `value` is a NUL-terminated string.
+///
+/// @errors node
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mimiSetTextAreaValueROP(column: MimiNode, value: *const c_char) -> MimiResult {
+    extend::extension_api(&EXTENSION, "mimiSetTextAreaValueROP", &[("column", column.0)], || {
+        let text = unsafe { extend::text(value, "value")? };
+        match state(column, "text area")? {
+            State::TextArea { value, .. } => value.set(text),
+            State::Field { .. } => {
+                return Err(Error::of("column", "kind", "the column is a field's, not a text area's"));
+            }
         }
-        let raw = id.raw();
-        TEXT_AREAS.with(|t| t.borrow_mut().insert(raw, state));
-        owner.with(|| on_cleanup(move || _ = TEXT_AREAS.with(|t| t.borrow_mut().remove(&raw))));
-        keep(raw, owner);
-        Ok(id.raw())
+        Ok(())
     })
-    .unwrap_or(0)
 }
 
-fn text_area<T>(id: u32, f: impl FnOnce(&TextAreaState) -> T) -> Result<T, String> {
-    TEXT_AREAS.with(|t| t.borrow().get(&id).map(f)).ok_or_else(|| format!("{id} isn't an extras text area"))
-}
-
-/// Sets the text area's text, which the user then edits: the hint shows
-/// while it's empty. `id` is the column the create function returned.
+/// Sets a text area's placeholder.
 ///
 /// # Safety
-/// `value` is a string as mitsuami's functions take them.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn mitsuami_extras_text_area_set_value(id: u32, value: MitsuamiStr) -> bool {
-    guard(|| {
-        let value = unsafe { string(value)? };
-        text_area(id, |t| t.value.set(value))
-    })
-    .is_some()
-}
-
-/// Sets the placeholder. `id` is the column the create function returned.
+/// `placeholder` is a NUL-terminated string.
 ///
-/// # Safety
-/// `placeholder` is a string as mitsuami's functions take them.
+/// @errors node
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn mitsuami_extras_text_area_set_placeholder(id: u32, placeholder: MitsuamiStr) -> bool {
-    guard(|| {
-        let placeholder = unsafe { string(placeholder)? };
-        text_area(id, |t| t.placeholder.set(placeholder))
+pub unsafe extern "C" fn mimiSetTextAreaPlaceholderROP(column: MimiNode, placeholder: *const c_char) -> MimiResult {
+    extend::extension_api(&EXTENSION, "mimiSetTextAreaPlaceholderROP", &[("column", column.0)], || {
+        let text = unsafe { extend::text(placeholder, "placeholder")? };
+        match state(column, "text area")? {
+            State::TextArea { placeholder, .. } => placeholder.set(text),
+            State::Field { .. } => {
+                return Err(Error::of("column", "kind", "the column is a field's, not a text area's"));
+            }
+        }
+        Ok(())
     })
-    .is_some()
 }
 
-/// A node the caller made, in one of extras' views.
-struct Adopt(u32);
+/// A node the app made, in one of extras' views.
+struct Adopt(NodeId);
 
 impl View for Adopt {
     fn build(self, _: &Ui) -> NodeId {
-        NodeId::from_raw(self.0)
+        self.0
     }
 }
 
-/// A field's error, which its message and the field follow.
-struct FieldState {
-    error: Signal<Option<String>>,
-}
-
-thread_local! {
-    static FIELDS: std::cell::RefCell<std::collections::HashMap<u32, FieldState>> =
-        std::cell::RefCell::new(std::collections::HashMap::new());
-}
-
-/// A field with its error message under it (`FieldWithError`): a column
-/// holding `content` (the field, or a row with it and its buttons) and the
-/// message, shown while there's an error. `field` is the text field the
-/// error marks (`Prop::Error`): `content` itself, or a node in it. Returns
-/// the column, which is sized and placed as any node. Set the error with
-/// `mitsuami_extras_field_set_error`. 0 on failure.
+/// Makes a field with its error message under it, as `FieldWithError`:
+/// `*column`, sized and placed as any node, holding `content` and the
+/// message, shown while there's an error, which marks `field` too. Set it
+/// with `mimiSetFieldErrorROP`.
+///
+/// # Safety
+/// `createInfo` points to a valid `MimiFieldWithErrorCreateInfoROP`;
+/// `column` is valid for a write.
+///
+/// @errors node
 #[unsafe(no_mangle)]
-pub extern "C" fn mitsuami_extras_create_field_with_error(content: u32, field: u32) -> u32 {
-    guard(|| {
-        let ui = ui()?;
+pub unsafe extern "C" fn mimiCreateFieldWithErrorROP(
+    instance: MimiInstance,
+    createInfo: *const MimiFieldWithErrorCreateInfoROP,
+    column: *mut MimiNode,
+) -> MimiResult {
+    extend::extension_api(&EXTENSION, "mimiCreateFieldWithErrorROP", &[("instance", instance.0)], || {
+        let out = unsafe { extend::out_ref(column, "column")? };
+        let (info, _) = unsafe { extend::input(createInfo, "createInfo", &[])? };
+        let ui = extend::instance_ui(instance)?;
+        let (_, content) = extend::node(info.content)?;
+        let (_, field) = extend::node(info.field)?;
+        if field != content && !is_under(&ui, field, content) {
+            return Err(Error::of("createInfo.field", "outside", "createInfo.field isn't the content or in it"));
+        }
+        if !matches!(ui.kind(field), Some(WidgetKind::TextInput | WidgetKind::PasswordInput | WidgetKind::TextArea)) {
+            return Err(Error::of("createInfo.field", "kind", "createInfo.field isn't a field that shows an error"));
+        }
+        let parent = extend::new_parent(&ui, info.parent, WidgetKind::Container)?;
         let owner = Owner::new_root();
         let (id, error) = owner.with(|| {
             let error = signal(None::<String>);
             let marked = ui.clone();
             mitsuami::reactive::effect(move || {
-                marked.set_prop(NodeId::from_raw(field), Prop::Error(error.get()));
+                if marked.exists(field) {
+                    marked.set_prop(field, Prop::Error(error.get()));
+                }
             });
             (FieldWithError::new(Adopt(content), error).build(&ui), error)
         });
-        let raw = id.raw();
-        FIELDS.with(|f| f.borrow_mut().insert(raw, FieldState { error }));
-        owner.with(|| on_cleanup(move || _ = FIELDS.with(|f| f.borrow_mut().remove(&raw))));
-        keep(raw, owner);
-        Ok(raw)
+        keep(id, &owner, State::Field { error });
+        extend::adopt(&ui, id, info.userData, Some(owner), parent);
+        *out = id.into();
+        Ok(())
     })
-    .unwrap_or(0)
 }
 
-/// Sets what's wrong with the field; empty: nothing. `id` is the column
-/// the create function returned.
+/// Whether `node` is inside `ancestor`.
+fn is_under(ui: &Ui, node: NodeId, ancestor: NodeId) -> bool {
+    let mut at = ui.parent(node);
+    while let Some(up) = at {
+        if up == ancestor {
+            return true;
+        }
+        at = ui.parent(up);
+    }
+    false
+}
+
+/// Sets what's wrong with the field: shown under it, and marked on it;
+/// NULL or empty: nothing.
 ///
 /// # Safety
-/// `error` is a string as mitsuami's functions take them.
+/// `error` is null or a NUL-terminated string.
+///
+/// @errors node
+/// @param error optional
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn mitsuami_extras_field_set_error(id: u32, error: MitsuamiStr) -> bool {
-    guard(|| {
-        let error = unsafe { string(error)? };
-        FIELDS
-            .with(|f| f.borrow().get(&id).map(|f| f.error.set((!error.is_empty()).then_some(error))))
-            .ok_or_else(|| format!("{id} isn't an extras field"))
+pub unsafe extern "C" fn mimiSetFieldErrorROP(column: MimiNode, error: *const c_char) -> MimiResult {
+    extend::extension_api(&EXTENSION, "mimiSetFieldErrorROP", &[("column", column.0)], || {
+        let text = unsafe { extend::text(error, "error")? };
+        match state(column, "field")? {
+            State::Field { error } => error.set((!text.is_empty()).then_some(text)),
+            State::TextArea { .. } => {
+                return Err(Error::of("column", "kind", "the column is a text area's, not a field's"));
+            }
+        }
+        Ok(())
     })
-    .is_some()
 }

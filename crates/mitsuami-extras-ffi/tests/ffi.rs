@@ -1,9 +1,10 @@
-//! mitsuami-extras' C ABI: its widgets are mitsuami nodes, built in the
-//! same `Ui` as mitsuami's own C ABI drives, so mitsuami's functions size
-//! them and hear their events.
+//! `MIMI_ROP_extras`: extras' widgets are mitsuami nodes, built in the
+//! same `Ui` as the core's C API drives, so the core's functions size and
+//! destroy them and hear their events; and they're there only for an
+//! instance that enables the extension.
 
 use std::cell::RefCell;
-use std::ffi::c_void;
+use std::ffi::{CStr, c_char, c_void};
 
 use mitsuami::core::{NodeId, Prop, Ui, View};
 use mitsuami::prelude::*;
@@ -11,29 +12,114 @@ use mitsuami_extras_ffi::*;
 use mitsuami_ffi::*;
 use mitsuami_test::prelude::*;
 
+// The test binary is a library of the core and extras, as libmitsuami is.
+mitsuami_ffi::extensions![mitsuami_extras_ffi];
+
 thread_local! {
     static HEARD: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
-extern "C" fn record(_user: *mut c_void, _node: u32, event: *const MitsuamiEvent) {
-    let event = unsafe { &*event };
-    if event.kind == MitsuamiEventKind::Changed as u32 {
-        let text = unsafe { std::slice::from_raw_parts(event.text, event.text_len) };
-        HEARD.with(|h| h.borrow_mut().push(format!("changed {}", std::str::from_utf8(text).unwrap())));
+unsafe fn c_text(text: *const c_char) -> String {
+    unsafe { CStr::from_ptr(text) }.to_string_lossy().into()
+}
+
+unsafe extern "C" fn on_event(event: *const MimiEventDataBaseHeader, _user: *mut c_void) {
+    let heard = unsafe {
+        match (*event).r#type {
+            MIMI_TYPE_EVENT_DATA_TEXT_CHANGED => {
+                let e = &*(event as *const MimiEventDataTextChanged);
+                format!("changed {} {}", c_text(e.nodeUserData as *const c_char), c_text(e.text))
+            }
+            _ => return,
+        }
+    };
+    HEARD.with(|h| h.borrow_mut().push(heard));
+}
+
+static MESSAGES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+unsafe extern "C" fn on_message(
+    _severity: MimiDebugMessageSeverityFlags,
+    data: *const MimiDebugMessengerCallbackData,
+    _user: *mut c_void,
+) {
+    let data = unsafe { &*data };
+    MESSAGES.lock().unwrap().push(unsafe { c_text(data.messageId) });
+}
+
+fn last_id() -> String {
+    MESSAGES.lock().unwrap().pop().unwrap_or_default()
+}
+
+/// An instance driving the test's `Ui`, with extras enabled or not.
+struct Instance(MimiInstance);
+
+impl Instance {
+    fn attach(ui: &Ui, extras: bool) -> Instance {
+        let messenger = MimiDebugMessengerCreateInfo {
+            r#type: MIMI_TYPE_DEBUG_MESSENGER_CREATE_INFO,
+            next: std::ptr::null(),
+            messageSeverities: 0,
+            pfnUserCallback: Some(on_message),
+            userData: std::ptr::null_mut(),
+        };
+        let names = [MIMI_ROP_EXTRAS_NAME.as_ptr()];
+        let info = MimiInstanceCreateInfo {
+            r#type: MIMI_TYPE_INSTANCE_CREATE_INFO,
+            next: (&messenger as *const MimiDebugMessengerCreateInfo).cast(),
+            flags: 0,
+            applicationInfo: MimiApplicationInfo {
+                id: c"com.example.Extras".as_ptr(),
+                name: c"Extras".as_ptr(),
+                apiVersion: mimiGetApiVersion(),
+            },
+            iconName: std::ptr::null(),
+            iconFile: std::ptr::null(),
+            enabledExtensionCount: u32::from(extras),
+            enabledExtensionNames: names.as_ptr(),
+            pfnEventCallback: Some(on_event),
+            userData: std::ptr::null_mut(),
+        };
+        let mut instance = MimiInstance(0);
+        assert_eq!(unsafe { mimiCreateInstance(&info, &mut instance) }, MIMI_SUCCESS);
+        assert_eq!(host::attach(instance, ui), MIMI_SUCCESS);
+        Instance(instance)
     }
 }
 
-/// A node made through the C ABI, mounted as a view.
-struct Adopt(u32);
+impl Drop for Instance {
+    fn drop(&mut self) {
+        assert_eq!(mimiDestroyInstance(self.0), MIMI_SUCCESS);
+    }
+}
+
+const MIMI_ROP_EXTRAS_NAME: &CStr = c"MIMI_ROP_extras";
+
+/// A node the C API made, mounted as a view.
+struct Adopt(MimiNode);
 
 impl View for Adopt {
     fn build(self, _: &Ui) -> NodeId {
-        NodeId::from_raw(self.0)
+        NodeId::from_raw(self.0.0)
     }
 }
 
-fn str(s: &str) -> MitsuamiStr {
-    MitsuamiStr { ptr: s.as_ptr(), len: s.len() }
+fn node(instance: &Instance, kind: MimiNodeKind) -> MimiNode {
+    let info = MimiNodeCreateInfo {
+        r#type: MIMI_TYPE_NODE_CREATE_INFO,
+        next: std::ptr::null(),
+        kind,
+        parent: MimiNode::NULL,
+        userData: std::ptr::null_mut(),
+        text: std::ptr::null(),
+    };
+    let mut made = MimiNode::NULL;
+    assert_eq!(unsafe { mimiCreateNode(instance.0, &info, &mut made) }, MIMI_SUCCESS);
+    made
+}
+
+fn set_label(node: MimiNode, text: &CStr) {
+    assert_eq!(unsafe { mimiSetTextProperty(node, MIMI_TEXT_PROPERTY_A11Y_LABEL, text.as_ptr()) }, MIMI_SUCCESS);
 }
 
 /// Whether the platform's own text area shows the placeholder.
@@ -44,26 +130,38 @@ fn native() -> bool {
     }
 }
 
+fn text_area_info() -> MimiTextAreaCreateInfoROP {
+    MimiTextAreaCreateInfoROP {
+        r#type: MIMI_TYPE_TEXT_AREA_CREATE_INFO_ROP,
+        next: std::ptr::null(),
+        parent: MimiNode::NULL,
+        userData: c"column".as_ptr() as *mut c_void,
+        areaUserData: c"area".as_ptr() as *mut c_void,
+        placeholder: c"Commit message".as_ptr(),
+        value: std::ptr::null(),
+    }
+}
+
 #[mitsuami_test::test]
 async fn a_text_area_shows_its_placeholder_while_empty(app: TestApp) {
-    attach(app.ui());
-    let mut area = 0;
-    let column = unsafe { mitsuami_extras_create_text_area(str("Commit message"), &mut area) };
-    assert_ne!(column, 0);
-    assert_ne!(area, 0);
-    assert!(mitsuami_set_size(
-        column,
-        MitsuamiLength { unit: 1, value: 240.0 },
-        MitsuamiLength { unit: 1, value: 120.0 }
-    ));
-    set_label(area, "Message");
-    assert!(mitsuami_on_event(area, record, std::ptr::null_mut()));
+    let instance = Instance::attach(app.ui(), true);
+    let (mut column, mut area) = (MimiNode::NULL, MimiNode::NULL);
+    assert_eq!(unsafe { mimiCreateTextAreaROP(instance.0, &text_area_info(), &mut column, &mut area) }, MIMI_SUCCESS);
+    let mut sized = MimiLayoutInfo {
+        r#type: MIMI_TYPE_LAYOUT_INFO,
+        mask: MIMI_LAYOUT_WIDTH_BIT | MIMI_LAYOUT_HEIGHT_BIT,
+        ..unsafe { std::mem::zeroed() }
+    };
+    sized.width = MimiLength { unit: MIMI_LENGTH_UNIT_POINTS, value: 240.0 };
+    sized.height = MimiLength { unit: MIMI_LENGTH_UNIT_POINTS, value: 120.0 };
+    assert_eq!(unsafe { mimiSetLayout(column, &sized) }, MIMI_SUCCESS);
+    set_label(area, c"Message");
     app.mount(move || Adopt(column));
     app.expect(by_label("Message")).to_be_visible().await;
 
     let hint = |text: &str| {
         if native() {
-            assert!(app.ui().props(NodeId::from_raw(area)).contains(&Prop::Placeholder(text.into())));
+            assert!(app.ui().props(NodeId::from_raw(area.0)).contains(&Prop::Placeholder(text.into())));
         }
     };
     hint("Commit message");
@@ -71,66 +169,114 @@ async fn a_text_area_shows_its_placeholder_while_empty(app: TestApp) {
         app.expect(by_text("Commit message")).to_be_visible().await;
     }
 
-    // The user's typing is the text area's, and hides the hint.
+    // The user's typing is the text area's, its events carrying its data,
+    // and hides the hint.
     app.get_by_label("Message").fill("Fix").await;
-    assert_eq!(HEARD.with(|h| h.borrow().last().cloned()), Some("changed Fix".into()));
+    assert_eq!(HEARD.with(|h| h.borrow().last().cloned()), Some("changed area Fix".into()));
     if !native() {
         app.expect(by_text("Commit message")).to_be_hidden().await;
     }
 
     // The app's value: emptied, the hint is back.
-    assert!(unsafe { mitsuami_extras_text_area_set_value(column, str("")) });
+    assert_eq!(unsafe { mimiSetTextAreaValueROP(column, c"".as_ptr()) }, MIMI_SUCCESS);
     app.settle().await;
-    assert!(app.ui().props(NodeId::from_raw(area)).contains(&Prop::Value(String::new())));
+    assert!(app.ui().props(NodeId::from_raw(area.0)).contains(&Prop::Value(String::new())));
     if !native() {
         app.expect(by_text("Commit message")).to_be_visible().await;
     }
-
-    assert!(unsafe { mitsuami_extras_text_area_set_placeholder(column, str("Describe it")) });
+    assert_eq!(unsafe { mimiSetTextAreaPlaceholderROP(column, c"Describe it".as_ptr()) }, MIMI_SUCCESS);
     app.settle().await;
     hint("Describe it");
     if !native() {
         app.expect(by_text("Describe it")).to_be_visible().await;
     }
 
-    // Destroyed with mitsuami's function, it's gone for extras' too.
-    assert!(mitsuami_destroy(column));
-    assert!(!unsafe { mitsuami_extras_text_area_set_value(column, str("x")) });
+    // A column of another kind isn't a text area's; destroyed with the
+    // core's function, it's gone for extras' too.
+    assert_eq!(unsafe { mimiSetTextAreaValueROP(area, c"x".as_ptr()) }, MIMI_ERROR_VALIDATION_FAILURE);
+    assert_eq!(last_id(), "MIMI-SetTextAreaValueROP-column-kind");
+    assert_eq!(mimiDestroyNode(column), MIMI_SUCCESS);
+    assert_eq!(unsafe { mimiSetTextAreaValueROP(column, c"x".as_ptr()) }, MIMI_ERROR_HANDLE_INVALID);
 }
-
-fn set_label(id: u32, text: &str) {
-    assert!(unsafe { mitsuami_set_text(id, MitsuamiTextProp::A11yLabel as u32, text.as_ptr(), text.len()) });
-}
-
-mitsuami_test::main!();
 
 /// A field's error marks the field and shows under it, and goes when
 /// cleared.
 #[mitsuami_test::test]
 async fn a_field_shows_its_error_while_it_has_one(app: TestApp) {
-    attach(app.ui());
-    let field = mitsuami_create(MitsuamiKind::TextInput as u32);
-    assert_ne!(field, 0);
-    let name = "Name";
-    assert!(unsafe { mitsuami_set_text(field, MitsuamiTextProp::A11yLabel as u32, name.as_ptr(), name.len()) });
-    let column = mitsuami_extras_create_field_with_error(field, field);
-    assert_ne!(column, 0);
+    let instance = Instance::attach(app.ui(), true);
+    let field = node(&instance, MIMI_NODE_KIND_TEXT_INPUT);
+    set_label(field, c"Name");
+    let info = MimiFieldWithErrorCreateInfoROP {
+        r#type: MIMI_TYPE_FIELD_WITH_ERROR_CREATE_INFO_ROP,
+        next: std::ptr::null(),
+        parent: MimiNode::NULL,
+        userData: std::ptr::null_mut(),
+        content: field,
+        field,
+    };
+    let mut column = MimiNode::NULL;
+    assert_eq!(unsafe { mimiCreateFieldWithErrorROP(instance.0, &info, &mut column) }, MIMI_SUCCESS);
+    let mut parent = MimiNode::NULL;
+    assert_eq!(unsafe { mimiGetParent(field, &mut parent) }, MIMI_SUCCESS);
+    assert_eq!(parent, column, "the field moved into the column");
     app.mount(move || Adopt(column));
     app.settle().await;
     let error = || {
-        app.ui().props(NodeId::from_raw(field)).iter().find_map(|p| match p {
+        app.ui().props(NodeId::from_raw(field.0)).iter().find_map(|p| match p {
             Prop::Error(e) => Some(e.clone()),
             _ => None,
         })
     };
 
-    assert!(unsafe { mitsuami_extras_field_set_error(column, str("Too short")) });
+    assert_eq!(unsafe { mimiSetFieldErrorROP(column, c"Too short".as_ptr()) }, MIMI_SUCCESS);
     app.settle().await;
     assert_eq!(error(), Some(Some("Too short".to_string())));
     app.expect(by_text("Too short")).to_be_visible().await;
-
-    assert!(unsafe { mitsuami_extras_field_set_error(column, str("")) });
+    assert_eq!(unsafe { mimiSetFieldErrorROP(column, std::ptr::null()) }, MIMI_SUCCESS);
     app.settle().await;
     assert_eq!(error().flatten(), None);
     app.expect(by_text("Too short")).to_be_hidden().await;
+
+    // Only a field shows an error.
+    let text = node(&instance, MIMI_NODE_KIND_TEXT);
+    let info = MimiFieldWithErrorCreateInfoROP { content: text, field: text, ..info };
+    assert_eq!(unsafe { mimiCreateFieldWithErrorROP(instance.0, &info, &mut column) }, MIMI_ERROR_VALIDATION_FAILURE);
+    assert_eq!(last_id(), "MIMI-CreateFieldWithErrorROP-createInfo-field-kind");
 }
+
+/// The library lists extras, and an instance has its functions only once
+/// it enables it.
+#[mitsuami_test::test]
+async fn extras_is_there_only_when_enabled(app: TestApp) {
+    let mut count = 0;
+    assert_eq!(unsafe { mimiEnumerateInstanceExtensionProperties(0, &mut count, std::ptr::null_mut()) }, MIMI_SUCCESS);
+    assert_eq!(count, 1);
+
+    let instance = Instance::attach(app.ui(), false);
+    let (mut column, mut area) = (MimiNode::NULL, MimiNode::NULL);
+    assert_eq!(
+        unsafe { mimiCreateTextAreaROP(instance.0, &text_area_info(), &mut column, &mut area) },
+        MIMI_ERROR_FUNCTION_UNSUPPORTED
+    );
+    assert_eq!(last_id(), "MIMI-CreateTextAreaROP-not-enabled");
+    let mut found: PFN_mimiVoidFunction = None;
+    let name = c"mimiCreateTextAreaROP";
+    assert_eq!(
+        unsafe { mimiGetInstanceProcAddr(instance.0, name.as_ptr(), &mut found) },
+        MIMI_ERROR_FUNCTION_UNSUPPORTED
+    );
+    drop(instance);
+
+    let instance = Instance::attach(app.ui(), true);
+    assert_eq!(unsafe { mimiGetInstanceProcAddr(instance.0, name.as_ptr(), &mut found) }, MIMI_SUCCESS);
+    type Create = unsafe extern "C" fn(
+        MimiInstance,
+        *const MimiTextAreaCreateInfoROP,
+        *mut MimiNode,
+        *mut MimiNode,
+    ) -> MimiResult;
+    let create: Create = unsafe { std::mem::transmute(found.expect("found")) };
+    assert_eq!(unsafe { create(instance.0, &text_area_info(), &mut column, &mut area) }, MIMI_SUCCESS);
+}
+
+mitsuami_test::main!();

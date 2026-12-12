@@ -16,8 +16,8 @@ widgets every platform has natively; these are the rest.
   same commit. If a widget needs something
   mitsuami lacks, add it there first; until mitsuami publishes it, the
   workspace builds against the sibling checkout (`../mitsuami`).
-- `crates/mitsuami-extras-ffi` is the C ABI, in one library with mitsuami's
-  (`docs/ARCHITECTURE.md` §4): `cargo build -p mitsuami-extras-ffi`, and
-  point bindings at `target/debug/libmitsuami_extras_ffi.dylib`.
-  Its header is generated: after changing the ABI, run
+- `crates/mitsuami-extras-ffi` is `MIMI_ROP_extras`, an extension to
+  mitsuami's C API (`docs/ARCHITECTURE.md` §4), built into a library that
+  lists it (libmitsuami, with its `extras` feature). Its header and
+  registry fragment are generated: after changing the API, run
   `MITSUAMI_UPDATE_SNAPSHOTS=1 cargo test -p mitsuami-extras-ffi --test header`.

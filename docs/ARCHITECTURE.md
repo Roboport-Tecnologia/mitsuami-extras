@@ -36,26 +36,35 @@ As in mitsuami: no unit tests, integration tests in
 natively (`MITSUAMI_NATIVE=1`). Tests assert what every platform does, and say
 where platforms differ.
 
-## 4. C ABI
+## 4. C API extension
 
-`crates/mitsuami-extras-ffi` exports this repository's widgets over a C ABI,
-in one library with mitsuami's (`mitsuami-ffi`, whose functions it exports
-too): two copies of mitsuami in one process would be two cores, so the two
-ABIs can't be separate libraries. Language bindings (C# first, in
-`mitsuamia`) load this library in place of mitsuami's. An extras widget is
-built with mitsuami's builder API in a scope `mitsuami-ffi` disposes with
-the node (`mitsuami_ffi::extend`); its nodes are mitsuami's, so mitsuami's
-functions size, place and destroy them and hear their events. `mitsuami`
-is the published crate. `mitsuami-ffi` isn't published, so it comes from
-git: for now mitsuami's `c-api` branch, where the C ABI is, and once that's
-released, the release's tag. Patches put `mitsuami` (and its test kit) on
-the same commit: without them, the git `mitsuami` would be a second copy.
+`crates/mitsuami-extras-ffi` is `MIMI_ROP_extras`, an extension to
+mitsuami's C API (mitsuami-ffi's `DESIGN.md` §10): a crate with an
+`EXTENSION`, number 1 of the reserved ones, whose functions are suffixed
+`ROP`, Roboport's vendor tag. A library is built from mitsuami-ffi and the
+extensions its crate lists (`mitsuami_ffi::extensions![mitsuami_extras_ffi]`):
+two copies of mitsuami in one process would be two cores, so extras can't
+be a library beside mitsuami's. libmitsuami lists it with its `extras`
+feature. An app enables it by name in its instance's create info; its
+functions are `MIMI_ERROR_FUNCTION_UNSUPPORTED` until then. It's written
+with `mitsuami_ffi::extend` alone, as a third party's extension would be:
+an extras widget is built with mitsuami's builder API, adopted as an API
+node, its scope disposed with it, so the core's functions size, place and
+destroy it and hear its events.
 
-Its C header, `include/mitsuami/mitsuami_extras.h`, is generated from the
-crate's source by cbindgen (`tests/header.rs`, which fails when it's
-stale), and includes mitsuami's `mitsuami.h`, which sits next to it once
-installed. `links = "mitsuami-extras"` publishes the include folder to
-crates that package the library for C (`DEP_MITSUAMI_EXTRAS_INCLUDE`).
+`mitsuami` is the published crate. `mitsuami-ffi` and `mitsuami-ffi-gen`
+aren't published yet, so they come from git: for now mitsuami's `c-api`
+branch, and once that's released, the release's tag. Patches put
+`mitsuami` (and its test kit) on the same commit: without them, the git
+`mitsuami` would be a second copy.
+
+Its C header, `include/mitsuami/mitsuami_rop_extras.h`, and registry
+fragment, `registry/mimi_rop_extras.xml`, are generated from the crate's
+source against mitsuami-ffi's by mitsuami-ffi-gen (`tests/header.rs`,
+which fails when either is stale); the header includes `mitsuami.h`,
+which sits next to it once installed. `links = "mitsuami-extras"`
+publishes both folders to crates that package the library
+(`DEP_MITSUAMI_EXTRAS_INCLUDE`, `DEP_MITSUAMI_EXTRAS_REGISTRY`).
 
 ## 5. Widgets
 
@@ -78,10 +87,10 @@ message has one.
 - **The area is the app's** `TextArea`, bound to the signal the widget
   takes, so the hint follows it; it grows to fill the column the widget
   is, which the app sizes.
-- **C ABI:** `mitsuami_extras_create_text_area` returns the column and the
-  text area; the value and the placeholder are set through extras'
-  functions (so the hint follows them), the rest on the text area with
-  mitsuami's.
+- **C API:** `mimiCreateTextAreaROP` gives the column and the text area,
+  each with its own `userData`; the value and the placeholder are set
+  through extras' functions (so the hint follows them), the rest on the
+  text area with the core's.
 - **Example:** `cargo run -p mitsuami-extras --example text_area`: an empty
   commit message whose placeholder the app can change and clear back to, a
   note that starts with text, and a read-only area.
@@ -111,10 +120,9 @@ there is one, as SourceGit's popups check their fields as they're typed.
 - **The message** is a `Text` in `TextStyle::Caption` and `Color::Error`,
   under the field, hidden while there's no error. The content can be a
   row with the field and its buttons: the message goes under the row.
-- **C ABI:** `mitsuami_extras_create_field_with_error(content, field)`
-  holds a node the caller made (the field, or its row) in the column, and
-  marks `field`; `mitsuami_extras_field_set_error` sets the error (empty:
-  none) on both.
+- **C API:** `mimiCreateFieldWithErrorROP` holds a node the app made (the
+  field, or its row) in the column, and marks `field`;
+  `mimiSetFieldErrorROP` sets the error (NULL or empty: none) on both.
 - **Example:** `cargo run -p mitsuami-extras --example field_with_error`:
   an "Add remote" form checked as it's typed, a URL field in a row with a
   button, and Add off until both are right.
