@@ -164,6 +164,7 @@ pub unsafe extern "C" fn mimiCreateTextAreaROP(
 /// `value` is a NUL-terminated string.
 ///
 /// @errors node
+/// @param column made=mimiCreateTextAreaROP.column
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mimiSetTextAreaValueROP(column: MimiNode, value: *const c_char) -> MimiResult {
     extend::extension_api(&EXTENSION, "mimiSetTextAreaValueROP", &[("column", column.0)], || {
@@ -184,6 +185,7 @@ pub unsafe extern "C" fn mimiSetTextAreaValueROP(column: MimiNode, value: *const
 /// `placeholder` is a NUL-terminated string.
 ///
 /// @errors node
+/// @param column made=mimiCreateTextAreaROP.column
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mimiSetTextAreaPlaceholderROP(column: MimiNode, placeholder: *const c_char) -> MimiResult {
     extend::extension_api(&EXTENSION, "mimiSetTextAreaPlaceholderROP", &[("column", column.0)], || {
@@ -273,6 +275,7 @@ fn is_under(ui: &Ui, node: NodeId, ancestor: NodeId) -> bool {
 /// `error` is null or a NUL-terminated string.
 ///
 /// @errors node
+/// @param column made=mimiCreateFieldWithErrorROP.column
 /// @param error optional
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mimiSetFieldErrorROP(column: MimiNode, error: *const c_char) -> MimiResult {

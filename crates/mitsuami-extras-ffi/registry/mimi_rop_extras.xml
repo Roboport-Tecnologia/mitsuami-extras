@@ -37,7 +37,7 @@
         </command>
         <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE">
             <proto><type>MimiResult</type> <name>mimiSetTextAreaValueROP</name></proto>
-            <param><type>MimiNode</type> <name>column</name></param>
+            <param made="mimiCreateTextAreaROP.column"><type>MimiNode</type> <name>column</name></param>
             <param optional="true" len="null-terminated">const <type>char</type>* <name>value</name></param>
             <comment>Sets a text area's text, which the user then edits: the hint shows while it's empty. `column` is the one `mimiCreateTextAreaROP` made.
 
@@ -45,7 +45,7 @@
         </command>
         <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE">
             <proto><type>MimiResult</type> <name>mimiSetTextAreaPlaceholderROP</name></proto>
-            <param><type>MimiNode</type> <name>column</name></param>
+            <param made="mimiCreateTextAreaROP.column"><type>MimiNode</type> <name>column</name></param>
             <param optional="true" len="null-terminated">const <type>char</type>* <name>placeholder</name></param>
             <comment>Sets a text area's placeholder.
 
@@ -62,7 +62,7 @@
         </command>
         <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE">
             <proto><type>MimiResult</type> <name>mimiSetFieldErrorROP</name></proto>
-            <param><type>MimiNode</type> <name>column</name></param>
+            <param made="mimiCreateFieldWithErrorROP.column"><type>MimiNode</type> <name>column</name></param>
             <param optional="true" len="null-terminated">const <type>char</type>* <name>error</name></param>
             <comment>Sets what's wrong with the field: shown under it, and marked on it; NULL or empty: nothing.
 
