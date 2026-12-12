@@ -98,9 +98,11 @@ message has one.
   shows and goes, a click on it reaches the area, and it starts where typed
   text does, from captures; `mitsuami-extras-ffi`'s `tests/ffi.rs`). A click
   on the hint reaching the text ran by hand in the example on AppKit (the
-  maintainer, 2026-10-25). GTK,
-  Kirigami and WinUI only type-check: a native run must confirm GTK's hint
-  lines up and passes clicks, and Qt's and XAML's placeholders show.
+  maintainer, 2026-10-25). WinUI natively (2026-12-12, Windows 11:
+  `tests/text_area.rs`, where XAML's own placeholder is read back, and
+  `mitsuami-extras-ffi`'s `tests/ffi.rs`); that it shows was not checked
+  by eye. GTK and Kirigami only type-check: a native run must confirm
+  GTK's hint lines up and passes clicks, and Qt's placeholder shows.
 
 ### 5.2 FieldWithError
 
@@ -126,6 +128,6 @@ there is one, as SourceGit's popups check their fields as they're typed.
 - **Example:** `cargo run -p mitsuami-extras --example field_with_error`:
   an "Add remote" form checked as it's typed, a URL field in a row with a
   button, and Add off until both are right.
-- **Where it has run:** AppKit and headless (`tests/field_with_error.rs`);
-  the composition is mitsuami's widgets alone, so it type-checks wherever
-  mitsuami does.
+- **Where it has run:** AppKit, WinUI (2026-12-12, Windows 11) and
+  headless (`tests/field_with_error.rs`); the composition is mitsuami's
+  widgets alone, so it type-checks wherever mitsuami does.
