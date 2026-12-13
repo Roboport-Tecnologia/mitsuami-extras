@@ -50,7 +50,9 @@ functions are `MIMI_ERROR_FUNCTION_UNSUPPORTED` until then. It's written
 with `mitsuami_ffi::extend` alone, as a third party's extension would be:
 an extras widget is built with mitsuami's builder API, adopted as an API
 node, its scope disposed with it, so the core's functions size, place and
-destroy it and hear its events.
+destroy it and hear its events. Its tests (`tests/ffi.rs`) pass natively
+on AppKit (2026-12-13, macOS 26) and WinUI (2026-12-12, Windows 11), and
+libmitsuami's packaging test runs its C and C++ wrappers' on both.
 
 `mitsuami` is the published crate. `mitsuami-ffi` and `mitsuami-ffi-gen`
 aren't published yet, so they come from git: for now mitsuami's `c-api`
@@ -94,9 +96,9 @@ message has one.
 - **Example:** `cargo run -p mitsuami-extras --example text_area`: an empty
   commit message whose placeholder the app can change and clear back to, a
   note that starts with text, and a read-only area.
-- **Where it has run:** headless and AppKit (`tests/text_area.rs`: the hint
-  shows and goes, a click on it reaches the area, and it starts where typed
-  text does, from captures; `mitsuami-extras-ffi`'s `tests/ffi.rs`). A click
+- **Where it has run:** headless and AppKit (last on 2026-12-13, macOS
+  26: `tests/text_area.rs`: the hint shows and goes, a click on it
+  reaches the area, and it starts where typed text does, from captures; `mitsuami-extras-ffi`'s `tests/ffi.rs`). A click
   on the hint reaching the text ran by hand in the example on AppKit (the
   maintainer, 2026-10-25). WinUI natively (2026-12-12, Windows 11:
   `tests/text_area.rs`, where XAML's own placeholder is read back, and
@@ -128,6 +130,7 @@ there is one, as SourceGit's popups check their fields as they're typed.
 - **Example:** `cargo run -p mitsuami-extras --example field_with_error`:
   an "Add remote" form checked as it's typed, a URL field in a row with a
   button, and Add off until both are right.
-- **Where it has run:** AppKit, WinUI (2026-12-12, Windows 11) and
-  headless (`tests/field_with_error.rs`); the composition is mitsuami's
-  widgets alone, so it type-checks wherever mitsuami does.
+- **Where it has run:** AppKit (last on 2026-12-13, macOS 26), WinUI
+  (2026-12-12, Windows 11) and headless (`tests/field_with_error.rs`);
+  the composition is mitsuami's widgets alone, so it type-checks wherever
+  mitsuami does.
