@@ -3,7 +3,6 @@
 //! its source, against mitsuami-ffi's, by mitsuami-ffi-gen: this fails
 //! when either is stale, and `MITSUAMI_UPDATE_SNAPSHOTS=1` writes them.
 
-
 // Every binary that links mitsuami-ffi lists its extensions: MSVC's
 // linker wants the list even where nothing reads it.
 mitsuami_ffi::extensions![mitsuami_extras_ffi];
