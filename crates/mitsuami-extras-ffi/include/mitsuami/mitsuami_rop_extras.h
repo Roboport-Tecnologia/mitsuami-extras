@@ -19,6 +19,16 @@ extern "C" {
 #define MIMI_TYPE_FIELD_WITH_ERROR_CREATE_INFO_ROP \
   ((MimiStructureType)1000000002)
 
+/**
+ * `MimiTextAreaCreateInfoROP`'s flags: none yet.
+ */
+typedef MimiFlags64 MimiTextAreaCreateFlagsROP;
+
+/**
+ * `MimiFieldWithErrorCreateInfoROP`'s flags: none yet.
+ */
+typedef MimiFlags64 MimiFieldWithErrorCreateFlagsROP;
+
 typedef struct MimiTextAreaCreateInfoROP MimiTextAreaCreateInfoROP;
 typedef struct MimiFieldWithErrorCreateInfoROP MimiFieldWithErrorCreateInfoROP;
 
@@ -29,6 +39,10 @@ typedef struct MimiFieldWithErrorCreateInfoROP MimiFieldWithErrorCreateInfoROP;
 struct MimiTextAreaCreateInfoROP {
   MimiStructureType type;
   const void* next;
+  /**
+   * Reserved: 0.
+   */
+  MimiTextAreaCreateFlagsROP flags;
   /**
    * The node the column is appended to as it's made; `MIMI_NULL_HANDLE`:
    * in no tree yet.
@@ -60,6 +74,10 @@ struct MimiTextAreaCreateInfoROP {
 struct MimiFieldWithErrorCreateInfoROP {
   MimiStructureType type;
   const void* next;
+  /**
+   * Reserved: 0.
+   */
+  MimiFieldWithErrorCreateFlagsROP flags;
   MimiNode parent;
   /**
    * Given back in the column's events.

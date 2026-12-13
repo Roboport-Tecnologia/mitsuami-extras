@@ -18,7 +18,7 @@ use mitsuami::prelude::*;
 use mitsuami::reactive::{Owner, on_cleanup};
 use mitsuami_extras::{FieldWithError, TextAreaWithPlaceholder};
 use mitsuami_ffi::extend::{self, Error, Extension, Result};
-use mitsuami_ffi::{MimiInstance, MimiNode, MimiResult, MimiStructureType};
+use mitsuami_ffi::{MimiFlags64, MimiInstance, MimiNode, MimiResult, MimiStructureType};
 
 /// The extension, as the library lists it.
 pub static EXTENSION: Extension = Extension {
@@ -39,12 +39,17 @@ pub static EXTENSION: Extension = Extension {
 pub const MIMI_TYPE_TEXT_AREA_CREATE_INFO_ROP: MimiStructureType = 1000000001;
 pub const MIMI_TYPE_FIELD_WITH_ERROR_CREATE_INFO_ROP: MimiStructureType = 1000000002;
 
+/// `MimiTextAreaCreateInfoROP`'s flags: none yet.
+pub type MimiTextAreaCreateFlagsROP = MimiFlags64;
+
 /// What `mimiCreateTextAreaROP` makes: a text area with a placeholder on
 /// every platform, in a column it fills.
 #[repr(C)]
 pub struct MimiTextAreaCreateInfoROP {
     pub r#type: MimiStructureType,
     pub next: *const c_void,
+    /// Reserved: 0.
+    pub flags: MimiTextAreaCreateFlagsROP,
     /// The node the column is appended to as it's made; `MIMI_NULL_HANDLE`:
     /// in no tree yet.
     ///
@@ -61,12 +66,17 @@ pub struct MimiTextAreaCreateInfoROP {
     pub value: *const c_char,
 }
 
+/// `MimiFieldWithErrorCreateInfoROP`'s flags: none yet.
+pub type MimiFieldWithErrorCreateFlagsROP = MimiFlags64;
+
 /// What `mimiCreateFieldWithErrorROP` makes: a column holding a field (or
 /// a row with it and its buttons) and, under it, the field's error.
 #[repr(C)]
 pub struct MimiFieldWithErrorCreateInfoROP {
     pub r#type: MimiStructureType,
     pub next: *const c_void,
+    /// Reserved: 0.
+    pub flags: MimiFieldWithErrorCreateFlagsROP,
     /// @optional
     pub parent: MimiNode,
     /// Given back in the column's events.
@@ -137,6 +147,7 @@ pub unsafe extern "C" fn mimiCreateTextAreaROP(
         let column_out = unsafe { extend::out_ref(column, "column")? };
         let area_out = unsafe { extend::out_ref(area, "area")? };
         let (info, _) = unsafe { extend::input(createInfo, "createInfo", &[])? };
+        extend::reserved_flags(info.flags, "createInfo.flags")?;
         let ui = extend::instance_ui(instance)?;
         let placeholder = unsafe { extend::text(info.placeholder, "createInfo.placeholder")? };
         let start = unsafe { extend::text(info.value, "createInfo.value")? };
@@ -234,6 +245,7 @@ pub unsafe extern "C" fn mimiCreateFieldWithErrorROP(
     extend::extension_api(&EXTENSION, "mimiCreateFieldWithErrorROP", &[("instance", instance.0)], || {
         let out = unsafe { extend::out_ref(column, "column")? };
         let (info, _) = unsafe { extend::input(createInfo, "createInfo", &[])? };
+        extend::reserved_flags(info.flags, "createInfo.flags")?;
         let ui = extend::instance_ui(instance)?;
         let (_, content) = extend::node(info.content)?;
         let (_, field) = extend::node(info.field)?;

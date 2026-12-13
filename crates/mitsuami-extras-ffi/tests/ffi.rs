@@ -108,6 +108,7 @@ fn node(instance: &Instance, kind: MimiNodeKind) -> MimiNode {
     let info = MimiNodeCreateInfo {
         r#type: MIMI_TYPE_NODE_CREATE_INFO,
         next: std::ptr::null(),
+        flags: 0,
         kind,
         parent: MimiNode::NULL,
         userData: std::ptr::null_mut(),
@@ -134,6 +135,7 @@ fn text_area_info() -> MimiTextAreaCreateInfoROP {
     MimiTextAreaCreateInfoROP {
         r#type: MIMI_TYPE_TEXT_AREA_CREATE_INFO_ROP,
         next: std::ptr::null(),
+        flags: 0,
         parent: MimiNode::NULL,
         userData: c"column".as_ptr() as *mut c_void,
         areaUserData: c"area".as_ptr() as *mut c_void,
@@ -209,6 +211,7 @@ async fn a_field_shows_its_error_while_it_has_one(app: TestApp) {
     let info = MimiFieldWithErrorCreateInfoROP {
         r#type: MIMI_TYPE_FIELD_WITH_ERROR_CREATE_INFO_ROP,
         next: std::ptr::null(),
+        flags: 0,
         parent: MimiNode::NULL,
         userData: std::ptr::null_mut(),
         content: field,
