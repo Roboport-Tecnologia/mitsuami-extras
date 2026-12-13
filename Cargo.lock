@@ -749,7 +749,7 @@ dependencies = [
 [[package]]
 name = "mitsuami"
 version = "3.0.0-alpha.1"
-source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#43ad7bae27b911c54ded0e98b6551d8fb924b890"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#248ce704662d588f818729e9f81198f808adfdf5"
 dependencies = [
  "mitsuami-appkit",
  "mitsuami-core",
@@ -764,7 +764,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-appkit"
 version = "3.0.0-alpha.1"
-source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#43ad7bae27b911c54ded0e98b6551d8fb924b890"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#248ce704662d588f818729e9f81198f808adfdf5"
 dependencies = [
  "block2",
  "dispatch2",
@@ -784,7 +784,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-core"
 version = "3.0.0-alpha.1"
-source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#43ad7bae27b911c54ded0e98b6551d8fb924b890"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#248ce704662d588f818729e9f81198f808adfdf5"
 dependencies = [
  "fluent-bundle",
  "fluent-langneg",
@@ -819,7 +819,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-ffi"
 version = "3.0.0-alpha.1"
-source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#43ad7bae27b911c54ded0e98b6551d8fb924b890"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#248ce704662d588f818729e9f81198f808adfdf5"
 dependencies = [
  "libc",
  "mitsuami",
@@ -829,7 +829,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-ffi-gen"
 version = "3.0.0-alpha.1"
-source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#43ad7bae27b911c54ded0e98b6551d8fb924b890"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#248ce704662d588f818729e9f81198f808adfdf5"
 dependencies = [
  "cbindgen",
  "cc",
@@ -841,7 +841,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-gtk"
 version = "3.0.0-alpha.1"
-source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#43ad7bae27b911c54ded0e98b6551d8fb924b890"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#248ce704662d588f818729e9f81198f808adfdf5"
 dependencies = [
  "gtk4",
  "libadwaita",
@@ -854,7 +854,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-headless"
 version = "3.0.0-alpha.1"
-source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#43ad7bae27b911c54ded0e98b6551d8fb924b890"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#248ce704662d588f818729e9f81198f808adfdf5"
 dependencies = [
  "mitsuami-core",
 ]
@@ -862,7 +862,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-kirigami"
 version = "3.0.0-alpha.1"
-source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#43ad7bae27b911c54ded0e98b6551d8fb924b890"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#248ce704662d588f818729e9f81198f808adfdf5"
 dependencies = [
  "cc",
  "glib",
@@ -875,7 +875,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-linux"
 version = "3.0.0-alpha.1"
-source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#43ad7bae27b911c54ded0e98b6551d8fb924b890"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#248ce704662d588f818729e9f81198f808adfdf5"
 dependencies = [
  "gio",
  "glib",
@@ -890,7 +890,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-macros"
 version = "3.0.0-alpha.1"
-source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#43ad7bae27b911c54ded0e98b6551d8fb924b890"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#248ce704662d588f818729e9f81198f808adfdf5"
 dependencies = [
  "fluent-syntax",
  "proc-macro2",
@@ -902,7 +902,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-reactive"
 version = "3.0.0-alpha.1"
-source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#43ad7bae27b911c54ded0e98b6551d8fb924b890"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#248ce704662d588f818729e9f81198f808adfdf5"
 dependencies = [
  "slotmap",
 ]
@@ -910,7 +910,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-test"
 version = "3.0.0-alpha.1"
-source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#43ad7bae27b911c54ded0e98b6551d8fb924b890"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#248ce704662d588f818729e9f81198f808adfdf5"
 dependencies = [
  "inventory",
  "mitsuami-appkit",
@@ -928,7 +928,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-test-macros"
 version = "3.0.0-alpha.1"
-source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#43ad7bae27b911c54ded0e98b6551d8fb924b890"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#248ce704662d588f818729e9f81198f808adfdf5"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -938,7 +938,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-widgets"
 version = "3.0.0-alpha.1"
-source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#43ad7bae27b911c54ded0e98b6551d8fb924b890"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#248ce704662d588f818729e9f81198f808adfdf5"
 dependencies = [
  "mitsuami-core",
  "mitsuami-reactive",
@@ -947,7 +947,7 @@ dependencies = [
 [[package]]
 name = "mitsuami-winui"
 version = "3.0.0-alpha.1"
-source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#43ad7bae27b911c54ded0e98b6551d8fb924b890"
+source = "git+https://github.com/Roboport-Tecnologia/mitsuami?branch=c-api#248ce704662d588f818729e9f81198f808adfdf5"
 dependencies = [
  "mitsuami-core",
  "mitsuami-widgets",
