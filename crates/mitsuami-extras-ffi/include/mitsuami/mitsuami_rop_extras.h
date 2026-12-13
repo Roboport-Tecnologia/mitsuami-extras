@@ -1,4 +1,5 @@
-/* The MIMI_ROP_extras extension to mitsuami's C API. Generated from the crate's Rust source by mitsuami-ffi-gen: don't edit. */
+/* The MIMI_ROP_extras extension to mitsuami's C API. Generated from the crate's
+ * Rust source by mitsuami-ffi-gen: don't edit. */
 
 #ifndef MITSUAMI_ROP_EXTRAS_H
 #define MITSUAMI_ROP_EXTRAS_H
@@ -15,8 +16,8 @@ extern "C" {
 #define MIMI_ROP_EXTRAS_EXTENSION_NAME "MIMI_ROP_extras"
 
 #define MIMI_TYPE_TEXT_AREA_CREATE_INFO_ROP ((MimiStructureType)1000000001)
-#define MIMI_TYPE_FIELD_WITH_ERROR_CREATE_INFO_ROP ((MimiStructureType)1000000002)
-
+#define MIMI_TYPE_FIELD_WITH_ERROR_CREATE_INFO_ROP \
+  ((MimiStructureType)1000000002)
 
 typedef struct MimiTextAreaCreateInfoROP MimiTextAreaCreateInfoROP;
 typedef struct MimiFieldWithErrorCreateInfoROP MimiFieldWithErrorCreateInfoROP;
@@ -26,30 +27,30 @@ typedef struct MimiFieldWithErrorCreateInfoROP MimiFieldWithErrorCreateInfoROP;
  * every platform, in a column it fills.
  */
 struct MimiTextAreaCreateInfoROP {
-    MimiStructureType type;
-    const void *next;
-    /**
-     * The node the column is appended to as it's made; `MIMI_NULL_HANDLE`:
-     * in no tree yet.
-     */
-    MimiNode parent;
-    /**
-     * Given back in the column's events.
-     */
-    void *userData;
-    /**
-     * Given back in the text area's events: `TEXT_CHANGED` as the user
-     * types.
-     */
-    void *areaUserData;
-    /**
-     * What shows while it's empty.
-     */
-    const char *placeholder;
-    /**
-     * Its text to start with.
-     */
-    const char *value;
+  MimiStructureType type;
+  const void* next;
+  /**
+   * The node the column is appended to as it's made; `MIMI_NULL_HANDLE`:
+   * in no tree yet.
+   */
+  MimiNode parent;
+  /**
+   * Given back in the column's events.
+   */
+  void* userData;
+  /**
+   * Given back in the text area's events: `TEXT_CHANGED` as the user
+   * types.
+   */
+  void* areaUserData;
+  /**
+   * What shows while it's empty.
+   */
+  const char* placeholder;
+  /**
+   * Its text to start with.
+   */
+  const char* value;
 };
 
 /**
@@ -57,34 +58,36 @@ struct MimiTextAreaCreateInfoROP {
  * a row with it and its buttons) and, under it, the field's error.
  */
 struct MimiFieldWithErrorCreateInfoROP {
-    MimiStructureType type;
-    const void *next;
-    MimiNode parent;
-    /**
-     * Given back in the column's events.
-     */
-    void *userData;
-    /**
-     * What goes in the column: the field, or a row with it. It moves
-     * there from wherever it was.
-     */
-    MimiNode content;
-    /**
-     * The text field the error marks: `content` itself, or a node in it.
-     */
-    MimiNode field;
+  MimiStructureType type;
+  const void* next;
+  MimiNode parent;
+  /**
+   * Given back in the column's events.
+   */
+  void* userData;
+  /**
+   * What goes in the column: the field, or a row with it. It moves
+   * there from wherever it was.
+   */
+  MimiNode content;
+  /**
+   * The text field the error marks: `content` itself, or a node in it.
+   */
+  MimiNode field;
 };
 
-typedef MimiResult (*PFN_mimiCreateTextAreaROP)(MimiInstance instance,
-                                                const MimiTextAreaCreateInfoROP *createInfo,
-                                                MimiNode *column,
-                                                MimiNode *area);
-typedef MimiResult (*PFN_mimiSetTextAreaValueROP)(MimiNode column, const char *value);
-typedef MimiResult (*PFN_mimiSetTextAreaPlaceholderROP)(MimiNode column, const char *placeholder);
-typedef MimiResult (*PFN_mimiCreateFieldWithErrorROP)(MimiInstance instance,
-                                                      const MimiFieldWithErrorCreateInfoROP *createInfo,
-                                                      MimiNode *column);
-typedef MimiResult (*PFN_mimiSetFieldErrorROP)(MimiNode column, const char *error);
+typedef MimiResult (*PFN_mimiCreateTextAreaROP)(
+    MimiInstance instance, const MimiTextAreaCreateInfoROP* createInfo,
+    MimiNode* column, MimiNode* area);
+typedef MimiResult (*PFN_mimiSetTextAreaValueROP)(MimiNode column,
+                                                  const char* value);
+typedef MimiResult (*PFN_mimiSetTextAreaPlaceholderROP)(
+    MimiNode column, const char* placeholder);
+typedef MimiResult (*PFN_mimiCreateFieldWithErrorROP)(
+    MimiInstance instance, const MimiFieldWithErrorCreateInfoROP* createInfo,
+    MimiNode* column);
+typedef MimiResult (*PFN_mimiSetFieldErrorROP)(MimiNode column,
+                                               const char* error);
 
 /**
  * Makes a text area with a placeholder on every platform, as
@@ -98,10 +101,9 @@ typedef MimiResult (*PFN_mimiSetFieldErrorROP)(MimiNode column, const char *erro
  * `createInfo` points to a valid `MimiTextAreaCreateInfoROP`; `column`
  * and `area` are valid for writes.
  */
-MIMI_API MimiResult mimiCreateTextAreaROP(MimiInstance instance,
-                                          const MimiTextAreaCreateInfoROP *createInfo,
-                                          MimiNode *column,
-                                          MimiNode *area);
+MIMI_API MimiResult mimiCreateTextAreaROP(
+    MimiInstance instance, const MimiTextAreaCreateInfoROP* createInfo,
+    MimiNode* column, MimiNode* area);
 
 /**
  * Sets a text area's text, which the user then edits: the hint shows
@@ -109,14 +111,15 @@ MIMI_API MimiResult mimiCreateTextAreaROP(MimiInstance instance,
  *
  * `value` is a NUL-terminated string.
  */
-MIMI_API MimiResult mimiSetTextAreaValueROP(MimiNode column, const char *value);
+MIMI_API MimiResult mimiSetTextAreaValueROP(MimiNode column, const char* value);
 
 /**
  * Sets a text area's placeholder.
  *
  * `placeholder` is a NUL-terminated string.
  */
-MIMI_API MimiResult mimiSetTextAreaPlaceholderROP(MimiNode column, const char *placeholder);
+MIMI_API MimiResult mimiSetTextAreaPlaceholderROP(MimiNode column,
+                                                  const char* placeholder);
 
 /**
  * Makes a field with its error message under it, as `FieldWithError`:
@@ -127,9 +130,9 @@ MIMI_API MimiResult mimiSetTextAreaPlaceholderROP(MimiNode column, const char *p
  * `createInfo` points to a valid `MimiFieldWithErrorCreateInfoROP`;
  * `column` is valid for a write.
  */
-MIMI_API MimiResult mimiCreateFieldWithErrorROP(MimiInstance instance,
-                                                const MimiFieldWithErrorCreateInfoROP *createInfo,
-                                                MimiNode *column);
+MIMI_API MimiResult mimiCreateFieldWithErrorROP(
+    MimiInstance instance, const MimiFieldWithErrorCreateInfoROP* createInfo,
+    MimiNode* column);
 
 /**
  * Sets what's wrong with the field: shown under it, and marked on it;
@@ -137,7 +140,7 @@ MIMI_API MimiResult mimiCreateFieldWithErrorROP(MimiInstance instance,
  *
  * `error` is null or a NUL-terminated string.
  */
-MIMI_API MimiResult mimiSetFieldErrorROP(MimiNode column, const char *error);
+MIMI_API MimiResult mimiSetFieldErrorROP(MimiNode column, const char* error);
 
 #if defined(__cplusplus)
 } /* extern "C" */
