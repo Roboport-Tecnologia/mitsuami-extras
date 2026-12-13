@@ -73,6 +73,8 @@ pub struct MimiFieldWithErrorCreateInfoROP {
     pub userData: *mut c_void,
     /// What goes in the column: the field, or a row with it. It moves
     /// there from wherever it was.
+    ///
+    /// @reparents column
     pub content: MimiNode,
     /// The text field the error marks: `content` itself, or a node in it.
     pub field: MimiNode,
@@ -123,7 +125,7 @@ fn state(column: MimiNode, what: &str) -> Result<State> {
 ///
 /// @errors node
 /// @param column kind=MIMI_NODE_KIND_CONTAINER
-/// @param area kind=MIMI_NODE_KIND_TEXT_AREA
+/// @param area kind=MIMI_NODE_KIND_TEXT_AREA parent=column
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mimiCreateTextAreaROP(
     instance: MimiInstance,
@@ -167,6 +169,7 @@ pub unsafe extern "C" fn mimiCreateTextAreaROP(
 ///
 /// @errors node
 /// @param column made=mimiCreateTextAreaROP.column
+/// @param value mirrors=area.MIMI_TEXT_PROPERTY_VALUE
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mimiSetTextAreaValueROP(column: MimiNode, value: *const c_char) -> MimiResult {
     extend::extension_api(&EXTENSION, "mimiSetTextAreaValueROP", &[("column", column.0)], || {
