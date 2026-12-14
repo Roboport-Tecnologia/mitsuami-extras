@@ -41,6 +41,7 @@ pub static EXTENSION: Extension = Extension {
         sys::function!(mimiCreateFieldWithErrorROP),
         sys::function!(mimiSetFieldErrorROP),
     ],
+    instance_ending: Some(instance_ending),
 };
 
 /// Called by the library that loads the plug-in: it gets the C API's
@@ -54,13 +55,33 @@ pub unsafe extern "C" fn mimiExtensionMain(loadInfo: *const MimiExtensionLoadInf
 }
 
 thread_local! {
-    /// Each instance's `Ui` over the calls, made as it first builds. Kept
-    /// after its instance is destroyed, as a plug-in doesn't hear that yet:
-    /// one `Calls` per instance, which no later lookup reaches, as instance
-    /// handles aren't reused.
-    // TODO(mitsuami): drop it when the C API tells a plug-in its instance
-    // is ending.
+    /// Each instance's `Ui` over the calls, made as it first builds, and
+    /// dropped as the instance ends (`instance_ending`).
     static UIS: RefCell<HashMap<u64, Ui>> = RefCell::default();
+}
+
+/// Hears an instance that enabled extras end, while its calls still work:
+/// its `Ui` goes. What's left of it (its columns' scopes, which hold it)
+/// goes as their nodes do, which they hear next. Says so to the
+/// instance's debug messenger, verbosely, with how many instances' `Ui`s
+/// are left.
+unsafe extern "C" fn instance_ending(instance: MimiInstance) {
+    let (ui, left) = UIS.with(|uis| {
+        let mut uis = uis.borrow_mut();
+        (uis.remove(&instance.0), uis.len())
+    });
+    let Some(ui) = ui else { return };
+    drop(ui);
+    let message = std::ffi::CString::new(format!("dropped the instance's Ui; {left} left")).unwrap_or_default();
+    let data = MimiDebugMessengerCallbackData {
+        r#type: MIMI_TYPE_DEBUG_MESSENGER_CALLBACK_DATA,
+        messageId: c"MIMI-ROP-extras-instance-ending".as_ptr(),
+        functionName: c"mitsuami-extras".as_ptr(),
+        message: message.as_ptr(),
+        result: MIMI_SUCCESS,
+        ..Default::default()
+    };
+    unsafe { (sys::plugin::api().mimiSubmitDebugMessage)(instance, MIMI_DEBUG_MESSAGE_SEVERITY_VERBOSE_BIT, &data) };
 }
 
 /// The `Ui` that builds views into `instance`.

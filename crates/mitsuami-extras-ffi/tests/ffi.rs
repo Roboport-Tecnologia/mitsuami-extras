@@ -118,14 +118,24 @@ unsafe extern "C" fn on_event(event: *const MimiEventDataBaseHeader, _user: *mut
 }
 
 static MESSAGES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+/// What the plug-in said as instances ended.
+static ENDINGS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
 unsafe extern "C" fn on_message(
-    _severity: MimiDebugMessageSeverityFlags,
+    severity: MimiDebugMessageSeverityFlags,
     data: *const MimiDebugMessengerCallbackData,
     _user: *mut c_void,
 ) {
     let data = unsafe { &*data };
-    MESSAGES.lock().unwrap().push(unsafe { c_text(data.messageId) });
+    let id = unsafe { c_text(data.messageId) };
+    if id == "MIMI-ROP-extras-instance-ending" {
+        ENDINGS.lock().unwrap().push(unsafe { c_text(data.message) });
+    }
+    // The rest are the mistakes and gaps the tests look for, as a
+    // messenger hears them by default.
+    if severity & (MIMI_DEBUG_MESSAGE_SEVERITY_WARNING_BIT | MIMI_DEBUG_MESSAGE_SEVERITY_ERROR_BIT) != 0 {
+        MESSAGES.lock().unwrap().push(id);
+    }
 }
 
 fn last_id() -> String {
@@ -147,7 +157,12 @@ impl Instance {
         let messenger = MimiDebugMessengerCreateInfo {
             r#type: MIMI_TYPE_DEBUG_MESSENGER_CREATE_INFO,
             next: std::ptr::null(),
-            messageSeverities: 0,
+            // Every severity: the plug-in says verbosely that an instance's
+            // Ui went.
+            messageSeverities: MIMI_DEBUG_MESSAGE_SEVERITY_VERBOSE_BIT
+                | MIMI_DEBUG_MESSAGE_SEVERITY_INFO_BIT
+                | MIMI_DEBUG_MESSAGE_SEVERITY_WARNING_BIT
+                | MIMI_DEBUG_MESSAGE_SEVERITY_ERROR_BIT,
             pfnUserCallback: Some(on_message),
             userData: std::ptr::null_mut(),
         };
@@ -384,6 +399,24 @@ async fn extras_is_there_only_when_enabled(app: TestApp) {
         unsafe { (extras.create_text_area)(instance.0, &text_area_info(), &mut column, &mut area) },
         MIMI_SUCCESS
     );
+}
+
+/// An instance's `Ui` over the calls goes as the instance ends, before its
+/// nodes do: the plug-in keeps none for an instance that's gone.
+#[mitsuami_test::test]
+async fn an_instance_s_ui_goes_with_it(app: TestApp) {
+    let instance = Instance::attach(app.ui(), true);
+    let extras = Extras::of(instance.0);
+    let (mut column, mut area) = (MimiNode::NULL, MimiNode::NULL);
+    assert_eq!(
+        unsafe { (extras.create_text_area)(instance.0, &text_area_info(), &mut column, &mut area) },
+        MIMI_SUCCESS
+    );
+    let before = ENDINGS.lock().unwrap().len();
+    drop(instance);
+    let endings = ENDINGS.lock().unwrap();
+    assert_eq!(endings.len(), before + 1, "the plug-in heard its instance end once");
+    assert_eq!(endings.last().map(String::as_str), Some("dropped the instance's Ui; 0 left"));
 }
 
 mitsuami_test::main!();

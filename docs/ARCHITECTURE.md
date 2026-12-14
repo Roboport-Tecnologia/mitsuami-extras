@@ -74,6 +74,10 @@ hold what a view's builder takes (the text, the placeholder, the error)
 in signals, which their setters set, and give the app's `userData` to the
 nodes they return. Each column's effects live in a scope of their own,
 which ends with the column, as its listener (`mimiAddNodeListener`) hears.
+Each instance has one `Ui` over the calls, made as it first builds, which
+goes as the instance ends (the extension's `instance_ending`, before its
+nodes go); the plug-in says so to the instance's debug messenger,
+verbosely (`MIMI-ROP-extras-instance-ending`).
 A widget the calls can't carry says so (`MIMI-calls-gap`, through the
 debug messenger), and the tests check that none does.
 
