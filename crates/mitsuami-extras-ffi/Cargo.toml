@@ -1,6 +1,6 @@
 [package]
 name = "mitsuami-extras-ffi"
-description = "mitsuami-extras' widgets as MIMI_ROP_extras, an extension to mitsuami's C API"
+description = "mitsuami-extras' widgets as MIMI_ROP_extras, an extension to mitsuami's C API, in a library of its own"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,26 +9,28 @@ authors.workspace = true
 repository.workspace = true
 # Not published until the ABI settles, as mitsuami's.
 publish = false
-# Its C header and registry fragment, for crates that package it
+# Its C header and registry fragment, for what packages it
 # (`DEP_MITSUAMI_EXTRAS_INCLUDE`, `DEP_MITSUAMI_EXTRAS_REGISTRY`).
 links = "mitsuami-extras"
 
 [lib]
-name = "mitsuami_extras_ffi"
-# An extension, not a library: a library is a crate that lists it
-# (`mitsuami_ffi::extensions!`), as libmitsuami does.
-crate-type = ["rlib"]
-
-[features]
-# Qt Quick and Kirigami instead of GTK 4 on Linux, as mitsuami's.
-kde = ["mitsuami-ffi/kde", "mitsuami/kde"]
+# A plug-in: libmitsuami_extras.so (mitsuami_extras.dll,
+# libmitsuami_extras.dylib), which a library that has mitsuami's C API
+# loads as the app runs (`mimiLoadExtensionLibrary`, or a folder of
+# `MIMI_EXTENSION_PATH`). It's written on the C API alone, so it has no
+# mitsuami of its own: the app's library has the one core.
+name = "mitsuami_extras"
+crate-type = ["cdylib"]
 
 [dependencies]
-mitsuami.workspace = true
-mitsuami-extras = { path = "../mitsuami-extras" }
-mitsuami-ffi.workspace = true
+# The C API's declarations, and nothing to link.
+mitsuami-sys.workspace = true
 
+# The tests are a host: an app with mitsuami and its C API in it, which
+# loads the plug-in.
 [dev-dependencies]
+mitsuami.workspace = true
+mitsuami-ffi.workspace = true
 mitsuami-test.workspace = true
 mitsuami-ffi-gen.workspace = true
 
