@@ -3,7 +3,7 @@
 //! text views have none, it's a hint over the first line that clicks pass
 //! through, shown while the area is empty.
 
-use mitsuami::core::{Point, Prop};
+use mitsuami::core::{Point, Prop, UiCore};
 use mitsuami::prelude::*;
 use mitsuami_extras::TextAreaWithPlaceholder;
 use mitsuami_test::prelude::*;
@@ -89,7 +89,7 @@ async fn lines_up_with_typed_text(app: TestApp) {
     // Where the text's pixels start inside the area: the first column and
     // row that differ from the area's background.
     let start = async || {
-        let image = match app.ui().capture(app.window()).await {
+        let image = match app.ui().core().capture(app.window()).await {
             Err(mitsuami::core::backend::CaptureError::Unsupported) => return None,
             Err(e) => panic!("capture failed: {e:?}"),
             Ok(image) => image,
