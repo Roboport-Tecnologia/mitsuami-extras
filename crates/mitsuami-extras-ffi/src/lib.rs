@@ -347,15 +347,16 @@ pub unsafe extern "C" fn mimiCreateFieldWithErrorROP(
     })
 }
 
-/// Sets what's wrong with the field: shown under it, and marked on it;
-/// NULL or empty: nothing.
+/// Sets what's wrong with the field: shown under it, and marked on it,
+/// where it reads back as the field's `MIMI_TEXT_PROPERTY_ERROR`; NULL or
+/// empty: nothing.
 ///
 /// # Safety
 /// `error` is null or a NUL-terminated string.
 ///
 /// @errors node
 /// @param column made=mimiCreateFieldWithErrorROP.column
-/// @param error optional
+/// @param error optional mirrors=createInfo.field.MIMI_TEXT_PROPERTY_ERROR
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mimiSetFieldErrorROP(column: MimiNode, error: *const c_char) -> MimiResult {
     EXTENSION.call_on(c"mimiSetFieldErrorROP", column, |api| {

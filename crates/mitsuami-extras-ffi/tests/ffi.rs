@@ -207,6 +207,15 @@ fn node(instance: &Instance, kind: MimiNodeKind) -> MimiNode {
     made
 }
 
+/// A text property as C reads it back, as a binding does.
+fn text_property(node: MimiNode, property: MimiTextProperty) -> String {
+    let mut count = 0;
+    assert_eq!(unsafe { mimiGetTextProperty(node, property, 0, &mut count, std::ptr::null_mut()) }, MIMI_SUCCESS);
+    let mut buffer = vec![0 as c_char; count as usize];
+    assert_eq!(unsafe { mimiGetTextProperty(node, property, count, &mut count, buffer.as_mut_ptr()) }, MIMI_SUCCESS);
+    unsafe { c_text(buffer.as_ptr()) }
+}
+
 fn set_label(node: MimiNode, text: &CStr) {
     assert_eq!(unsafe { mimiSetTextProperty(node, MIMI_TEXT_PROPERTY_A11Y_LABEL, text.as_ptr()) }, MIMI_SUCCESS);
 }
@@ -254,6 +263,7 @@ async fn a_text_area_shows_its_placeholder_while_empty(app: TestApp) {
     // The area holds it on every toolkit: its setter mirrors it.
     let hint = |text: &str| {
         assert!(app.ui().props(NodeId::from_raw(area.0)).contains(&Prop::Placeholder(text.into())));
+        assert_eq!(text_property(area, MIMI_TEXT_PROPERTY_PLACEHOLDER), text);
     };
     hint("Commit message");
     if !native() {
@@ -325,10 +335,13 @@ async fn a_field_shows_its_error_while_it_has_one(app: TestApp) {
     assert_eq!(unsafe { (extras.set_error)(column, c"Too short".as_ptr()) }, MIMI_SUCCESS);
     app.settle().await;
     assert_eq!(error(), Some(Some("Too short".to_string())));
+    // Where the setter mirrors it: the field's own error.
+    assert_eq!(text_property(field, MIMI_TEXT_PROPERTY_ERROR), "Too short");
     app.expect(by_text("Too short")).to_be_visible().await;
     assert_eq!(unsafe { (extras.set_error)(column, std::ptr::null()) }, MIMI_SUCCESS);
     app.settle().await;
     assert_eq!(error().flatten(), None);
+    assert_eq!(text_property(field, MIMI_TEXT_PROPERTY_ERROR), "");
     app.expect(by_text("Too short")).to_be_hidden().await;
     no_gaps();
 
