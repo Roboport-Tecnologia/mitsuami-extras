@@ -14,8 +14,6 @@
 // The C names: mimiCreateTextAreaROP, userData.
 #![allow(non_snake_case)]
 
-use std::cell::RefCell;
-use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
 
 use mitsuami_sys::plugin::{Error, Result};
@@ -51,7 +49,8 @@ pub unsafe extern "C" fn mimiExtensionMain(loadInfo: *const MimiExtensionLoadInf
     unsafe { sys::load(loadInfo, &[&EXTENSION]) }
 }
 
-/// What a column is, and the nodes in it that follow its state.
+/// What a column is, and the nodes in it that follow its state. Kept by
+/// the column's listener (`keep`), and found again from the column.
 #[derive(Clone, Copy)]
 enum State {
     /// A text area's: the area, and where the platform's has no
@@ -61,38 +60,39 @@ enum State {
     Field { field: MimiNode, message: MimiNode },
 }
 
-thread_local! {
-    /// By column. A node's handle is never another's, so one that's gone
-    /// finds nothing.
-    static STATES: RefCell<HashMap<u64, State>> = RefCell::new(HashMap::new());
-}
-
+/// The state of the column `column`, which its listener keeps: none on a
+/// node that isn't one of extras' columns, or is gone.
 fn state(column: MimiNode, what: &str) -> Result<State> {
-    STATES
-        .with(|s| s.borrow().get(&column.0).copied())
+    sys::plugin::listener_data(column, on_column)
+        // SAFETY: the column's listener was added with its `State`, boxed,
+        // which lives until the listener hears the column's end.
+        .map(|state| unsafe { *state.cast::<State>() })
         .ok_or_else(|| Error::of("column", "kind", format!("node {} isn't an extras {what}", column.0)).about(column))
 }
 
+/// Follows `column` with `state`, which lives as long as it.
+fn keep(api: &Api, column: MimiNode, state: State) -> Result<()> {
+    let state = Box::into_raw(Box::new(state));
+    ok(unsafe { (api.mimiAddNodeListener)(column, Some(on_column), state.cast()) })
+        .inspect_err(|_| drop(unsafe { Box::from_raw(state) }))
+}
+
 /// Hears a column: its state goes with it.
-unsafe extern "C" fn on_column(event: *const MimiEventDataBaseHeader, _: *mut c_void) {
-    let event = unsafe { &*event.cast::<MimiEventDataNodeHeader>() };
-    if event.r#type == MIMI_TYPE_EVENT_DATA_NODE_DESTROYED {
-        STATES.with(|s| s.borrow_mut().remove(&event.node.0));
+unsafe extern "C" fn on_column(event: *const MimiEventDataBaseHeader, state: *mut c_void) {
+    if unsafe { (*event).r#type } == MIMI_TYPE_EVENT_DATA_NODE_DESTROYED {
+        drop(unsafe { Box::from_raw(state.cast::<State>()) });
     }
 }
 
 /// Hears a text area the user types in: the hint shows while it's empty.
-/// `column` is the column's handle.
+/// `column` is the column's handle, as the area may outlive what its
+/// column kept if the app moves it.
 unsafe extern "C" fn on_area(event: *const MimiEventDataBaseHeader, column: *mut c_void) {
     if unsafe { (*event).r#type } != MIMI_TYPE_EVENT_DATA_TEXT_CHANGED {
         return;
     }
     let event = unsafe { &*event.cast::<MimiEventDataTextChanged>() };
-    let hint = STATES.with(|s| match s.borrow().get(&(column as u64)) {
-        Some(State::TextArea { hint, .. }) => *hint,
-        _ => None,
-    });
-    if let Some((hint, _)) = hint {
+    if let Ok(State::TextArea { hint: Some((hint, _)), .. }) = state(MimiNode(column as u64), "text area") {
         // A failure here is the core's to say: there's no call to fail.
         let _ = hide(sys::api(), hint, unsafe { *event.text } != 0);
     }
@@ -170,7 +170,6 @@ unsafe fn out<'a, T>(ptr: *mut T, what: &str) -> Result<&'a mut T> {
 /// column and what was put in it go.
 fn build_in(api: &Api, column: MimiNode, build: impl FnOnce() -> Result<()>) -> Result<()> {
     build().inspect_err(|_| {
-        STATES.with(|s| s.borrow_mut().remove(&column.0));
         unsafe { (api.mimiDestroyNode)(column) };
     })
 }
@@ -238,8 +237,7 @@ pub unsafe extern "C" fn mimiCreateTextAreaROP(
                 color(api, text, MIMI_SEMANTIC_COLOR_PLACEHOLDER)?;
                 Some((over, text))
             };
-            STATES.with(|s| s.borrow_mut().insert(made.0, State::TextArea { area: text_area, hint }));
-            ok(unsafe { (api.mimiAddNodeListener)(made, Some(on_column), std::ptr::null_mut()) })?;
+            keep(api, made, State::TextArea { area: text_area, hint })?;
             ok(unsafe { (api.mimiAddNodeListener)(text_area, Some(on_area), made.0 as *mut c_void) })?;
             *area_out = text_area;
             Ok(())
@@ -364,8 +362,7 @@ pub unsafe extern "C" fn mimiCreateFieldWithErrorROP(
             ok(unsafe { (api.mimiSetEnumProperty)(message, MIMI_ENUM_PROPERTY_TEXT_STYLE, MIMI_TEXT_STYLE_CAPTION) })?;
             color(api, message, MIMI_SEMANTIC_COLOR_ERROR)?;
             hide(api, message, true)?;
-            STATES.with(|s| s.borrow_mut().insert(made.0, State::Field { field, message }));
-            ok(unsafe { (api.mimiAddNodeListener)(made, Some(on_column), std::ptr::null_mut()) })
+            keep(api, made, State::Field { field, message })
         })?;
         *column_out = made;
         Ok(())
