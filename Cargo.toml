@@ -22,6 +22,9 @@ mitsuami = "3.0.0-alpha.1"
 mitsuami-test = "3.0.0-alpha.1"
 # The C API declared for Rust: all the plug-in depends on.
 mitsuami-sys = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }
+# mitsuami's model over the C API: the `Ui` the plug-in builds extras'
+# views on.
+mitsuami-calls = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }
 # The C API itself: in the plug-in's tests, which are a host.
 mitsuami-ffi = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }
 # Generates the extension's header and registry fragment (its tests/header.rs).
