@@ -402,7 +402,8 @@ async fn extras_is_there_only_when_enabled(app: TestApp) {
 }
 
 /// An instance's `Ui` over the calls goes as the instance ends, before its
-/// nodes do: the plug-in keeps none for an instance that's gone.
+/// nodes do: the plug-in keeps none for an instance that's gone. Its
+/// widgets, in a window that's open, stay in the host's tree.
 #[mitsuami_test::test]
 async fn an_instance_s_ui_goes_with_it(app: TestApp) {
     let instance = Instance::attach(app.ui(), true);
@@ -412,11 +413,19 @@ async fn an_instance_s_ui_goes_with_it(app: TestApp) {
         unsafe { (extras.create_text_area)(instance.0, &text_area_info(), &mut column, &mut area) },
         MIMI_SUCCESS
     );
+    set_label(area, c"Message");
+    app.mount(move || Adopt(column));
+    app.expect(by_label("Message")).to_be_visible().await;
+
     let before = ENDINGS.lock().unwrap().len();
     drop(instance);
-    let endings = ENDINGS.lock().unwrap();
-    assert_eq!(endings.len(), before + 1, "the plug-in heard its instance end once");
-    assert_eq!(endings.last().map(String::as_str), Some("dropped the instance's Ui; 0 left"));
+    {
+        let endings = ENDINGS.lock().unwrap();
+        assert_eq!(endings.len(), before + 1, "the plug-in heard its instance end once");
+        assert_eq!(endings.last().map(String::as_str), Some("dropped the instance's Ui; 0 left"));
+    }
+    app.settle().await;
+    app.expect(by_label("Message")).to_be_visible().await;
 }
 
 mitsuami_test::main!();
