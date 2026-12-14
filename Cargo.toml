@@ -19,9 +19,12 @@ repository = "https://github.com/Roboport-Tecnologia/mitsuami-extras"
 # Back to the release's tag once c-api is released.
 [workspace.dependencies]
 # What views are written with, and no core: extras' widgets build on
-# whichever Ui they're given, the core's or the calls'.
-mitsuami-widgets = "3.0.0-alpha.1"
-mitsuami-model = "3.0.0-alpha.1"
+# whichever Ui they're given, the core's or the calls'. From git, not
+# crates.io, until 3.0 publishes them: the patches below are this
+# workspace's alone, and an app that takes extras from git wouldn't have
+# them. Caret versions again at the release.
+mitsuami-widgets = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }
+mitsuami-model = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }
 mitsuami = "3.0.0-alpha.1"
 mitsuami-test = "3.0.0-alpha.1"
 # The C API declared for Rust: all the plug-in depends on.
@@ -35,7 +38,5 @@ mitsuami-ffi = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch
 mitsuami-ffi-gen = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }
 
 [patch.crates-io]
-mitsuami-widgets = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }
-mitsuami-model = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }
 mitsuami = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }
 mitsuami-test = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }

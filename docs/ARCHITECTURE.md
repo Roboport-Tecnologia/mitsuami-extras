@@ -75,12 +75,16 @@ wrappers' against the installed plug-in on GTK. As a plug-in it hasn't
 run on AppKit or WinUI: as an extension built into the library it passed
 natively on both (macOS 26, 2026-12-13; Windows 11, 2026-12-12).
 
-`mitsuami-widgets` and `mitsuami-model` are published with `mitsuami` (from 3.0).
-`mitsuami-sys`, `mitsuami-calls`, `mitsuami-ffi` (the tests' host) and
-`mitsuami-ffi-gen` aren't published yet, so they come from git: for now
-mitsuami's `c-api` branch, and once that's released, the release's tag.
-Patches put the published ones (and the test kit) on the same commit:
-without them, the git crates' copies would be second copies in the host.
+Until mitsuami 3.0 is released, the crates extras depends on come from
+git: mitsuami's `c-api` branch, and then the release's tag. That's
+`mitsuami-widgets` and `mitsuami-model` too, though 3.0 publishes them: a
+patch is the workspace's own, and an app that takes extras from git
+wouldn't have it, so it would look for them on crates.io. At the release
+they go back to caret versions. `mitsuami-sys`, `mitsuami-calls`,
+`mitsuami-ffi` (the tests' host) and `mitsuami-ffi-gen` stay on git until
+they're published. The tests' `mitsuami` and its test kit are patched to
+the same commit: without that, the git crates' copies would be second
+copies in the host.
 
 Its C header, `include/mitsuami/mitsuami_rop_extras.h`, and registry
 fragment, `registry/mimi_rop_extras.xml`, are generated from the crate's

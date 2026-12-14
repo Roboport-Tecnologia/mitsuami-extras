@@ -10,12 +10,13 @@ widgets every platform has natively; these are the rest.
 - Each widget is a mitsuami custom widget (mitsuami's `docs/ARCHITECTURE.md`
   §7.3). Follow mitsuami's `CLAUDE.md` for conventions, testing, and
   type-checking the other platforms from macOS.
-- The widgets depend on the published `mitsuami-widgets` (views, no
-  core), and use `mitsuami_widgets::prelude`; their tests use `mitsuami`.
-  The plug-in also depends on `mitsuami-sys` and `mitsuami-calls` (and its
-  tests on `mitsuami-ffi`), which aren't published, from git: mitsuami's
-  `c-api` branch until it's released, then the release's tag. Patches
-  hold the published crates and `mitsuami-test` on the same commit. If a widget needs something
+- The widgets depend on `mitsuami-widgets` (views, no core), and use
+  `mitsuami_widgets::prelude`; their tests use `mitsuami`. The plug-in
+  also depends on `mitsuami-model`, `mitsuami-sys` and `mitsuami-calls`
+  (and its tests on `mitsuami-ffi`). All come from git, mitsuami's `c-api`
+  branch, until 3.0 is released, even those 3.0 publishes: a patch
+  doesn't reach an app that takes extras from git. Patches hold the
+  tests' `mitsuami` and `mitsuami-test` on the same commit. If a widget needs something
   mitsuami lacks, add it there first; until mitsuami publishes it, the
   workspace builds against the sibling checkout (`../mitsuami`).
 - `crates/mitsuami-extras-ffi` is `MIMI_ROP_extras`, an extension to
