@@ -133,6 +133,12 @@ fn last_id() -> String {
     MESSAGES.lock().unwrap().pop().unwrap_or_default()
 }
 
+/// The widgets are extras' views built on the C API's calls: nothing they
+/// do may be something the calls can't carry.
+fn no_gaps() {
+    assert!(!MESSAGES.lock().unwrap().iter().any(|id| id == "MIMI-calls-gap"), "the calls left a gap");
+}
+
 /// An instance driving the test's `Ui`, with extras enabled or not.
 struct Instance(MimiInstance);
 
@@ -282,6 +288,7 @@ async fn a_text_area_shows_its_placeholder_while_empty(app: TestApp) {
 
     // A column of another kind isn't a text area's; destroyed with the
     // core's function, it's gone for extras' too.
+    no_gaps();
     assert_eq!(unsafe { (extras.set_value)(area, c"x".as_ptr()) }, MIMI_ERROR_VALIDATION_FAILURE);
     assert_eq!(last_id(), "MIMI-SetTextAreaValueROP-column-kind");
     assert_eq!(mimiDestroyNode(column), MIMI_SUCCESS);
@@ -327,6 +334,7 @@ async fn a_field_shows_its_error_while_it_has_one(app: TestApp) {
     app.settle().await;
     assert_eq!(error().flatten(), None);
     app.expect(by_text("Too short")).to_be_hidden().await;
+    no_gaps();
 
     // Only a field shows an error.
     let text = node(&instance, MIMI_NODE_KIND_TEXT);

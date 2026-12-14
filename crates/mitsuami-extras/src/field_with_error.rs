@@ -6,8 +6,7 @@
 //! GNOME's and macOS's forms do. So it's composed: the field, then the
 //! message, shown while there is one.
 
-use mitsuami::core::{NodeId, TextStyle, Ui, View};
-use mitsuami::prelude::*;
+use mitsuami_widgets::prelude::*;
 
 /// A field (or a row with one, a path field and its button) with the
 /// message of what's wrong with it under it, shown while `error` has one.

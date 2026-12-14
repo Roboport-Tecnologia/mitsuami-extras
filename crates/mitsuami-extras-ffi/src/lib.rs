@@ -3,21 +3,25 @@
 //! own: a plug-in, which a library that has the C API loads as the app
 //! runs, and whose functions an app gets once its instance enables it.
 //!
-//! It's written on the C API alone, as any app is: its controls are nodes
-//! it makes with `mimiCreateNode`, so the core's functions place, size and
-//! destroy them and the app hears their events, and it follows them with
-//! listeners of its own (`mimiAddNodeListener`). It has no mitsuami in it:
-//! the app's library has the one core. So the widgets are built here a
-//! second time, as `mitsuami-extras` builds them in Rust; `docs/
-//! ARCHITECTURE.md` §4 says why, and what keeps the two alike.
+//! Its widgets are `mitsuami-extras`' own views, built on a `Ui` whose
+//! operations are the C API's calls (mitsuami-calls): their nodes are made
+//! with `mimiCreateNode`, so the core's functions place, size and destroy
+//! them and the app hears their events. It has no core in it: the app's
+//! library has the one core. `docs/ARCHITECTURE.md` §4 says how.
 
 // The C names: mimiCreateTextAreaROP, userData.
 #![allow(non_snake_case)]
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
 
+use mitsuami_calls::Calls;
+use mitsuami_extras::{FieldWithError, TextAreaWithPlaceholder};
+use mitsuami_model::widget::Prop;
 use mitsuami_sys::plugin::{Error, Result};
 use mitsuami_sys::{self as sys, Api, Extension, ok};
+use mitsuami_widgets::prelude::*;
 use sys::*;
 
 mod api;
@@ -49,15 +53,44 @@ pub unsafe extern "C" fn mimiExtensionMain(loadInfo: *const MimiExtensionLoadInf
     unsafe { sys::load(loadInfo, &[&EXTENSION]) }
 }
 
-/// What a column is, and the nodes in it that follow its state. Kept by
-/// the column's listener (`keep`), and found again from the column.
+thread_local! {
+    /// Each instance's `Ui` over the calls, made as it first builds.
+    static UIS: RefCell<HashMap<u64, Ui>> = RefCell::default();
+}
+
+/// The `Ui` that builds views into `instance`.
+fn ui(instance: MimiInstance) -> Ui {
+    UIS.with(|uis| {
+        uis.borrow_mut().entry(instance.0).or_insert_with(|| Calls::start(sys::plugin::api(), instance)).clone()
+    })
+}
+
+fn handle(id: NodeId) -> MimiNode {
+    MimiNode(id.raw())
+}
+
+fn id(node: MimiNode) -> NodeId {
+    NodeId::from_raw(node.0)
+}
+
+/// What a column is: the signals its view follows, and the scope its
+/// effects live in. Kept by the column's listener (`keep`), and found
+/// again from the column.
 #[derive(Clone, Copy)]
 enum State {
-    /// A text area's: the area, and where the platform's has no
-    /// placeholder, the hint over it and its text.
-    TextArea { area: MimiNode, hint: Option<(MimiNode, MimiNode)> },
-    /// A field's: the field its error marks, and the message under it.
-    Field { field: MimiNode, message: MimiNode },
+    /// A text area's: its text, which the user edits too, and its
+    /// placeholder.
+    TextArea { value: Signal<String>, placeholder: Signal<String>, owner: Owner },
+    /// A field's: the field its error marks, and the error.
+    Field { field: NodeId, error: Signal<Option<String>>, owner: Owner },
+}
+
+impl State {
+    fn owner(self) -> Owner {
+        match self {
+            State::TextArea { owner, .. } | State::Field { owner, .. } => owner,
+        }
+    }
 }
 
 /// The state of the column `column`, which its listener keeps: none on a
@@ -77,65 +110,12 @@ fn keep(api: &Api, column: MimiNode, state: State) -> Result<()> {
         .inspect_err(|_| drop(unsafe { Box::from_raw(state) }))
 }
 
-/// Hears a column: its state goes with it.
+/// Hears a column: its state, and its view's effects, go with it.
 unsafe extern "C" fn on_column(event: *const MimiEventDataBaseHeader, state: *mut c_void) {
     if unsafe { (*event).r#type } == MIMI_TYPE_EVENT_DATA_NODE_DESTROYED {
-        drop(unsafe { Box::from_raw(state.cast::<State>()) });
+        let state = unsafe { Box::from_raw(state.cast::<State>()) };
+        state.owner().dispose();
     }
-}
-
-/// Hears a text area the user types in: the hint shows while it's empty.
-/// `column` is the column's handle, as the area may outlive what its
-/// column kept if the app moves it.
-unsafe extern "C" fn on_area(event: *const MimiEventDataBaseHeader, column: *mut c_void) {
-    if unsafe { (*event).r#type } != MIMI_TYPE_EVENT_DATA_TEXT_CHANGED {
-        return;
-    }
-    let event = unsafe { &*event.cast::<MimiEventDataTextChanged>() };
-    if let Ok(State::TextArea { hint: Some((hint, _)), .. }) = state(MimiNode(column as u64), "text area") {
-        // A failure here is the core's to say: there's no call to fail.
-        let _ = hide(sys::api(), hint, unsafe { *event.text } != 0);
-    }
-}
-
-fn hide(api: &Api, node: MimiNode, hidden: bool) -> Result<()> {
-    let layout = MimiLayoutInfo { mask: MIMI_LAYOUT_HIDDEN_BIT, hidden: u32::from(hidden), ..Default::default() };
-    ok(unsafe { (api.mimiSetLayout)(node, &layout) })
-}
-
-fn points(value: f32) -> MimiLength {
-    MimiLength { unit: MIMI_LENGTH_UNIT_POINTS, value }
-}
-
-/// A node of `kind` in `parent`, with `user` in its events.
-fn node(
-    api: &Api,
-    instance: MimiInstance,
-    kind: MimiNodeKind,
-    parent: MimiNode,
-    user: *mut c_void,
-) -> Result<MimiNode> {
-    let info = MimiNodeCreateInfo { kind, parent, userData: user, ..Default::default() };
-    let mut made = MimiNode::NULL;
-    ok(unsafe { (api.mimiCreateNode)(instance, &info, &mut made) })?;
-    Ok(made)
-}
-
-fn set_text(api: &Api, node: MimiNode, property: MimiTextProperty, text: &str) -> Result<()> {
-    let text = sys::c_string(text);
-    ok(unsafe { (api.mimiSetTextProperty)(node, property, text.as_ptr()) })
-}
-
-fn color(api: &Api, node: MimiNode, semantic: MimiSemanticColor) -> Result<()> {
-    let color = MimiColor { semantic, ..Default::default() };
-    ok(unsafe { (api.mimiSetColorProperty)(node, MIMI_COLOR_PROPERTY_TEXT, color) })
-}
-
-/// Whether the platform's text area shows a placeholder itself: Qt's
-/// `TextArea` and XAML's `TextBox` do; macOS's text view has none in its
-/// public API, GTK's none at all.
-fn native(api: &Api) -> bool {
-    !matches!(unsafe { (api.mimiGetToolkit)() }, MIMI_TOOLKIT_APPKIT | MIMI_TOOLKIT_GTK)
 }
 
 /// The create info at `ptr`, checked as the core checks its own: there,
@@ -166,12 +146,39 @@ unsafe fn out<'a, T>(ptr: *mut T, what: &str) -> Result<&'a mut T> {
     unsafe { ptr.as_mut() }.ok_or_else(|| Error::of(what, "null", format!("{what} is NULL")))
 }
 
-/// Runs `build`, which fills the column it's given; if it fails, the
-/// column and what was put in it go.
-fn build_in(api: &Api, column: MimiNode, build: impl FnOnce() -> Result<()>) -> Result<()> {
-    build().inspect_err(|_| {
+/// Gives `node`'s events `user_data`, the app's.
+fn tag(ui: &Ui, node: NodeId, user_data: *mut c_void) {
+    ui.host::<Calls>().expect("the plug-in's Ui is the calls'").set_user_data(node, user_data);
+}
+
+/// Builds `view` into `instance` in a scope of its own, its column's
+/// events carrying `user_data`, then puts it in `parent` and keeps
+/// `state(owner)` with it; if that fails, the column, what's in it and the
+/// scope go.
+fn build(
+    api: &Api,
+    instance: MimiInstance,
+    parent: MimiNode,
+    user_data: *mut c_void,
+    view: impl View,
+    state: impl FnOnce(Owner) -> State,
+) -> Result<MimiNode> {
+    let ui = ui(instance);
+    let owner = Owner::new_root();
+    let built = owner.with(|| view.build(&ui));
+    tag(&ui, built, user_data);
+    let column = handle(built);
+    let placed = || {
+        if parent != MimiNode::NULL {
+            ok(unsafe { (api.mimiAppendChildren)(parent, 1, &column) })?;
+        }
+        keep(api, column, state(owner))
+    };
+    placed().inspect_err(|_| {
         unsafe { (api.mimiDestroyNode)(column) };
-    })
+        owner.dispose();
+    })?;
+    Ok(column)
 }
 
 /// Makes a text area with a placeholder on every platform, as
@@ -201,48 +208,23 @@ pub unsafe extern "C" fn mimiCreateTextAreaROP(
         let area_out = unsafe { out(area, "area")? };
         let info =
             unsafe { input(createInfo, MIMI_TYPE_TEXT_AREA_CREATE_INFO_ROP, "MIMI_TYPE_TEXT_AREA_CREATE_INFO_ROP")? };
-        let placeholder = unsafe { sys::text(info.placeholder, "createInfo.placeholder")? };
-        let value = unsafe { sys::text(info.value, "createInfo.value")? };
-        // The core checks the parent as it makes the column.
-        let made = node(api, instance, MIMI_NODE_KIND_CONTAINER, info.parent, info.userData)?;
-        build_in(api, made, || {
-            let text_area = node(api, instance, MIMI_NODE_KIND_TEXT_AREA, made, info.areaUserData)?;
-            let grow = MimiLayoutInfo { mask: MIMI_LAYOUT_GROW_BIT, grow: 1.0, ..Default::default() };
-            ok(unsafe { (api.mimiSetLayout)(text_area, &grow) })?;
-            if !value.is_empty() {
-                set_text(api, text_area, MIMI_TEXT_PROPERTY_VALUE, &value)?;
-            }
-            let hint = if native(api) {
-                set_text(api, text_area, MIMI_TEXT_PROPERTY_PLACEHOLDER, &placeholder)?;
-                None
-            } else {
-                // The hint starts where the area's first line does, and
-                // leaves its trailing edge alone, so a long one wraps
-                // inside it. Clicks pass through it to the area.
-                let mut insets = MimiInsets::default();
-                ok(unsafe { (api.mimiGetTextAreaInsets)(instance, &mut insets) })?;
-                let over = node(api, instance, MIMI_NODE_KIND_CONTAINER, made, std::ptr::null_mut())?;
-                let mut placed = MimiLayoutInfo {
-                    mask: MIMI_LAYOUT_POSITION_BIT | MIMI_LAYOUT_HIDDEN_BIT,
-                    position: MIMI_POSITION_ABSOLUTE,
-                    hidden: u32::from(!value.is_empty()),
-                    ..Default::default()
-                };
-                (placed.inset.top, placed.inset.start, placed.inset.end) =
-                    (points(insets.top), points(insets.start), points(insets.end));
-                ok(unsafe { (api.mimiSetLayout)(over, &placed) })?;
-                ok(unsafe { (api.mimiSetBoolProperty)(over, MIMI_BOOL_PROPERTY_CLICK_THROUGH, MIMI_TRUE) })?;
-                let text = node(api, instance, MIMI_NODE_KIND_TEXT, over, std::ptr::null_mut())?;
-                set_text(api, text, MIMI_TEXT_PROPERTY_TEXT, &placeholder)?;
-                color(api, text, MIMI_SEMANTIC_COLOR_PLACEHOLDER)?;
-                Some((over, text))
-            };
-            keep(api, made, State::TextArea { area: text_area, hint })?;
-            ok(unsafe { (api.mimiAddNodeListener)(text_area, Some(on_area), made.0 as *mut c_void) })?;
-            *area_out = text_area;
-            Ok(())
+        let placeholder = signal(unsafe { sys::text(info.placeholder, "createInfo.placeholder")? });
+        let value = signal(unsafe { sys::text(info.value, "createInfo.value")? });
+        let view = TextAreaWithPlaceholder::new(TextArea::new().bind(value), value, placeholder);
+        let made = build(api, instance, info.parent, info.userData, view, |owner| State::TextArea {
+            value,
+            placeholder,
+            owner,
         })?;
+        // The column's first node is the area; the hint, where there is
+        // one, follows it.
+        let ui = ui(instance);
+        let text_area = ui.children(id(made)).first().copied();
+        if let Some(text_area) = text_area {
+            tag(&ui, text_area, info.areaUserData);
+        }
         *column_out = made;
+        *area_out = text_area.map_or(MimiNode::NULL, handle);
         Ok(())
     })
 }
@@ -258,15 +240,11 @@ pub unsafe extern "C" fn mimiCreateTextAreaROP(
 /// @param value mirrors=area.MIMI_TEXT_PROPERTY_VALUE
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mimiSetTextAreaValueROP(column: MimiNode, value: *const c_char) -> MimiResult {
-    EXTENSION.call_on(c"mimiSetTextAreaValueROP", column, |api| {
+    EXTENSION.call_on(c"mimiSetTextAreaValueROP", column, |_| {
         let text = unsafe { sys::text(value, "value")? };
         match state(column, "text area")? {
-            State::TextArea { area, hint } => {
-                set_text(api, area, MIMI_TEXT_PROPERTY_VALUE, &text)?;
-                // The app's set isn't the user's: no event says it.
-                if let Some((hint, _)) = hint {
-                    hide(api, hint, !text.is_empty())?;
-                }
+            State::TextArea { value, .. } => {
+                value.set(text);
                 Ok(())
             }
             State::Field { .. } => {
@@ -285,11 +263,13 @@ pub unsafe extern "C" fn mimiSetTextAreaValueROP(column: MimiNode, value: *const
 /// @param column made=mimiCreateTextAreaROP.column
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mimiSetTextAreaPlaceholderROP(column: MimiNode, placeholder: *const c_char) -> MimiResult {
-    EXTENSION.call_on(c"mimiSetTextAreaPlaceholderROP", column, |api| {
+    EXTENSION.call_on(c"mimiSetTextAreaPlaceholderROP", column, |_| {
         let text = unsafe { sys::text(placeholder, "placeholder")? };
         match state(column, "text area")? {
-            State::TextArea { hint: Some((_, hint)), .. } => set_text(api, hint, MIMI_TEXT_PROPERTY_TEXT, &text),
-            State::TextArea { area, hint: None } => set_text(api, area, MIMI_TEXT_PROPERTY_PLACEHOLDER, &text),
+            State::TextArea { placeholder, .. } => {
+                placeholder.set(text);
+                Ok(())
+            }
             State::Field { .. } => {
                 Err(Error::of("column", "kind", "the column is a field's, not a text area's").about(column))
             }
@@ -310,6 +290,15 @@ fn is_under(api: &Api, node: MimiNode, ancestor: MimiNode) -> Result<bool> {
             return Ok(true);
         }
         at = parent;
+    }
+}
+
+/// A node the app made, as a view: the field `FieldWithError` holds.
+struct Adopt(NodeId);
+
+impl View for Adopt {
+    fn build(self, _: &Ui) -> NodeId {
+        self.0
     }
 }
 
@@ -346,25 +335,11 @@ pub unsafe extern "C" fn mimiCreateFieldWithErrorROP(
         if !matches!(kind, MIMI_NODE_KIND_TEXT_INPUT | MIMI_NODE_KIND_PASSWORD_INPUT | MIMI_NODE_KIND_TEXT_AREA) {
             return Err(Error::of("createInfo.field", "kind", "createInfo.field isn't a field that shows an error"));
         }
-        let made = node(api, instance, MIMI_NODE_KIND_CONTAINER, info.parent, info.userData)?;
-        build_in(api, made, || {
-            let stretched = MimiLayoutInfo {
-                mask: MIMI_LAYOUT_ALIGN_ITEMS_BIT | MIMI_LAYOUT_GAP_BIT,
-                alignItems: MIMI_ALIGN_STRETCH,
-                gap: points(2.0),
-                ..Default::default()
-            };
-            ok(unsafe { (api.mimiSetLayout)(made, &stretched) })?;
-            ok(unsafe { (api.mimiAppendChildren)(made, 1, &content) })?;
-            // A line of text under the field in the error colour, as
-            // GNOME's and macOS's forms have it, shown while there's one.
-            let message = node(api, instance, MIMI_NODE_KIND_TEXT, made, std::ptr::null_mut())?;
-            ok(unsafe { (api.mimiSetEnumProperty)(message, MIMI_ENUM_PROPERTY_TEXT_STYLE, MIMI_TEXT_STYLE_CAPTION) })?;
-            color(api, message, MIMI_SEMANTIC_COLOR_ERROR)?;
-            hide(api, message, true)?;
-            keep(api, made, State::Field { field, message })
-        })?;
-        *column_out = made;
+        let error = signal(None::<String>);
+        let view = FieldWithError::new(Adopt(id(content)), error);
+        let field = id(field);
+        *column_out =
+            build(api, instance, info.parent, info.userData, view, |owner| State::Field { field, error, owner })?;
         Ok(())
     })
 }
@@ -383,12 +358,12 @@ pub unsafe extern "C" fn mimiSetFieldErrorROP(column: MimiNode, error: *const c_
     EXTENSION.call_on(c"mimiSetFieldErrorROP", column, |api| {
         let text = unsafe { sys::text(error, "error")? };
         match state(column, "field")? {
-            State::Field { field, message } => {
-                set_text(api, message, MIMI_TEXT_PROPERTY_TEXT, &text)?;
-                hide(api, message, text.is_empty())?;
+            State::Field { field, error, .. } => {
+                let text = (!text.is_empty()).then_some(text);
+                error.set(text.clone());
                 // The field is the app's: it may have destroyed it.
-                if unsafe { (api.mimiIsNodeValid)(field) } != MIMI_FALSE {
-                    set_text(api, field, MIMI_TEXT_PROPERTY_ERROR, &text)?;
+                if unsafe { (api.mimiIsNodeValid)(handle(field)) } != MIMI_FALSE {
+                    ui_of(column).set_prop(field, Prop::Error(text));
                 }
                 Ok(())
             }
@@ -397,4 +372,11 @@ pub unsafe extern "C" fn mimiSetFieldErrorROP(column: MimiNode, error: *const c_
             }
         }
     })
+}
+
+/// The `Ui` that built `column`: its instance's.
+fn ui_of(column: MimiNode) -> Ui {
+    let mut instance = MimiInstance(0);
+    unsafe { (sys::plugin::api().mimiGetNodeInstance)(column, &mut instance) };
+    ui(instance)
 }
