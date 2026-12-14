@@ -29,9 +29,10 @@ async fn shows_the_placeholder_while_empty(app: TestApp) {
     app.mount(move || note(text));
     app.expect(by_label("Message")).to_be_visible().await;
 
+    // The area holds it on every toolkit, shown or not.
+    let area = app.get_by_test_id("area").native_state();
+    assert!(area.props.contains(&Prop::Placeholder(HINT.into())));
     if native(&app) {
-        let area = app.get_by_test_id("area").native_state();
-        assert!(area.props.contains(&Prop::Placeholder(HINT.into())));
         return;
     }
     app.expect(by_text(HINT)).to_be_visible().await;

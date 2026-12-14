@@ -44,8 +44,12 @@ fn native(ui: &Ui) -> bool {
 impl View for TextAreaWithPlaceholder {
     fn build(self, ui: &Ui) -> NodeId {
         let TextAreaWithPlaceholder { area, value, placeholder, column } = self;
+        // The area holds its placeholder on every toolkit, where an app (or
+        // a binding, which reads it back) finds it; AppKit's and GTK's keep
+        // it without showing it.
+        let area = area.placeholder(placeholder.clone()).grow(1.0);
         if native(ui) {
-            return column.child(area.placeholder(placeholder).grow(1.0)).build(ui);
+            return column.child(area).build(ui);
         }
         // The hint starts where the area's first line does, and leaves its
         // trailing edge alone, so a long one wraps inside it.
@@ -58,6 +62,6 @@ impl View for TextAreaWithPlaceholder {
             .click_through(true)
             .hidden(move || !value.get().is_empty())
             .child(Text::new(placeholder).color(Color::Placeholder));
-        column.children((area.grow(1.0), hint)).build(ui)
+        column.children((area, hint)).build(ui)
     }
 }

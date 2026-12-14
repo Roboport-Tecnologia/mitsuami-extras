@@ -254,13 +254,16 @@ pub unsafe extern "C" fn mimiSetTextAreaValueROP(column: MimiNode, value: *const
     })
 }
 
-/// Sets a text area's placeholder.
+/// Sets a text area's placeholder, which the area holds on every
+/// toolkit, as its `MIMI_TEXT_PROPERTY_PLACEHOLDER`, whether its own shows
+/// it or the hint over it does.
 ///
 /// # Safety
 /// `placeholder` is a NUL-terminated string.
 ///
 /// @errors node
 /// @param column made=mimiCreateTextAreaROP.column
+/// @param placeholder mirrors=area.MIMI_TEXT_PROPERTY_PLACEHOLDER
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mimiSetTextAreaPlaceholderROP(column: MimiNode, placeholder: *const c_char) -> MimiResult {
     EXTENSION.call_on(c"mimiSetTextAreaPlaceholderROP", column, |_| {

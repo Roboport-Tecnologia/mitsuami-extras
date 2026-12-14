@@ -251,10 +251,9 @@ async fn a_text_area_shows_its_placeholder_while_empty(app: TestApp) {
     app.mount(move || Adopt(column));
     app.expect(by_label("Message")).to_be_visible().await;
 
+    // The area holds it on every toolkit: its setter mirrors it.
     let hint = |text: &str| {
-        if native() {
-            assert!(app.ui().props(NodeId::from_raw(area.0)).contains(&Prop::Placeholder(text.into())));
-        }
+        assert!(app.ui().props(NodeId::from_raw(area.0)).contains(&Prop::Placeholder(text.into())));
     };
     hint("Commit message");
     if !native() {

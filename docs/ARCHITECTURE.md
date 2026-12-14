@@ -135,7 +135,9 @@ message has one.
 - **C API:** `mimiCreateTextAreaROP` gives the column and the text area,
   each with its own `userData`; the value and the placeholder are set
   through extras' functions (so the hint follows them), the rest on the
-  text area with the core's.
+  text area with the core's. The area holds the placeholder on every
+  toolkit (AppKit's and GTK's keep it without showing it), so it reads
+  back as its `MIMI_TEXT_PROPERTY_PLACEHOLDER`, which the setter mirrors.
 - **Example:** `cargo run -p mitsuami-extras --example text_area`: an empty
   commit message whose placeholder the app can change and clear back to, a
   note that starts with text, and a read-only area.
