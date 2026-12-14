@@ -80,11 +80,11 @@ debug messenger), and the tests check that none does.
 Its tests (`tests/ffi.rs`) are a host: mitsuami and its C API, with the
 test kit, which builds the plug-in, loads it and takes its functions
 from an instance that enabled it. Built on the calls, they passed
-natively on GTK and Kirigami, and headless (Linux, 2026-12-14). Before
-that, libmitsuami's packaging test ran its C and C++ wrappers' against
-the installed plug-in on GTK, and as an extension built into the library
-it passed natively on AppKit and WinUI (macOS 26, 2026-12-13; Windows
-11, 2026-12-12); on the calls it hasn't run there yet.
+natively on GTK and Kirigami (Linux) and on WinUI (Windows 11), and
+headless on both (2026-12-14). Before that, libmitsuami's packaging test
+ran its C and C++ wrappers' against the installed plug-in on GTK, and as
+an extension built into the library it passed natively on AppKit (macOS
+26, 2026-12-13); on the calls it hasn't run there yet.
 
 Until mitsuami 3.0 is released, the crates extras depends on come from
 git: mitsuami's `c-api` branch, and then the release's tag. That's
@@ -145,7 +145,8 @@ message has one.
   26: `tests/text_area.rs`: the hint shows and goes, a click on it
   reaches the area, and it starts where typed text does, from captures; `mitsuami-extras-ffi`'s `tests/ffi.rs`). A click
   on the hint reaching the text ran by hand in the example on AppKit (the
-  maintainer, 2026-10-25). WinUI natively (2026-12-12, Windows 11:
+  maintainer, 2026-10-25). WinUI natively (last on 2026-12-14, Windows 11,
+  the plug-in's on the calls:
   `tests/text_area.rs`, where XAML's own placeholder is read back, and
   `mitsuami-extras-ffi`'s `tests/ffi.rs`); that it shows was not checked
   by eye. Natively on Kirigami and GTK (2026-12-14, Linux; the plug-in's
@@ -179,7 +180,7 @@ there is one, as SourceGit's popups check their fields as they're typed.
   an "Add remote" form checked as it's typed, a URL field in a row with a
   button, and Add off until both are right.
 - **Where it has run:** AppKit (last on 2026-12-13, macOS 26), WinUI
-  (2026-12-12, Windows 11), GTK and Kirigami (2026-12-14, Linux; the
-  plug-in's too, on the calls) and headless (`tests/field_with_error.rs`);
+  (2026-12-14, Windows 11), GTK and Kirigami (2026-12-14, Linux), the
+  plug-in's on the calls on all three, and headless (`tests/field_with_error.rs`);
   the composition is mitsuami's widgets alone, so it type-checks wherever
   mitsuami does.
