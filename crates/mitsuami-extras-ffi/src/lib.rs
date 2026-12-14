@@ -54,7 +54,12 @@ pub unsafe extern "C" fn mimiExtensionMain(loadInfo: *const MimiExtensionLoadInf
 }
 
 thread_local! {
-    /// Each instance's `Ui` over the calls, made as it first builds.
+    /// Each instance's `Ui` over the calls, made as it first builds. Kept
+    /// after its instance is destroyed, as a plug-in doesn't hear that yet:
+    /// one `Calls` per instance, which no later lookup reaches, as instance
+    /// handles aren't reused.
+    // TODO(mitsuami): drop it when the C API tells a plug-in its instance
+    // is ending.
     static UIS: RefCell<HashMap<u64, Ui>> = RefCell::default();
 }
 
