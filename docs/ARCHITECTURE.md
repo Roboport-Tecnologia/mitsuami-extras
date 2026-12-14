@@ -39,34 +39,59 @@ where platforms differ.
 ## 4. C API extension
 
 `crates/mitsuami-extras-ffi` is `MIMI_ROP_extras`, an extension to
-mitsuami's C API (mitsuami-ffi's `DESIGN.md` §10): a crate with an
-`EXTENSION`, number 1 of the reserved ones, whose functions are suffixed
-`ROP`, Roboport's vendor tag. A library is built from mitsuami-ffi and the
-extensions its crate lists (`mitsuami_ffi::extensions![mitsuami_extras_ffi]`):
-two copies of mitsuami in one process would be two cores, so extras can't
-be a library beside mitsuami's. libmitsuami lists it with its `extras`
-feature. An app enables it by name in its instance's create info; its
-functions are `MIMI_ERROR_FUNCTION_UNSUPPORTED` until then. It's written
-with `mitsuami_ffi::extend` alone, as a third party's extension would be:
-an extras widget is built with mitsuami's builder API, adopted as an API
-node, its scope disposed with it, so the core's functions size, place and
-destroy it and hear its events. Its tests (`tests/ffi.rs`) pass natively
-on AppKit (2026-12-13, macOS 26) and WinUI (2026-12-12, Windows 11), and
-libmitsuami's packaging test runs its C and C++ wrappers' on both.
+mitsuami's C API (mitsuami-ffi's `DESIGN.md` §10), number 1 of the
+reserved ones, whose functions are suffixed `ROP`, Roboport's vendor tag.
+It's a plug-in: a library of its own (`libmitsuami_extras`), which a
+library that has the C API loads as the app runs, from
+`mitsuami/extensions` beside it, a folder of `MIMI_EXTENSION_PATH`, or
+where the app says (`mimiLoadExtensionLibrary`). So whoever installs
+libmitsuami chooses whether extras comes with it, and nothing is rebuilt
+either way. libmitsuami builds and installs it beside itself with its
+`extras` option. An app enables it by name in its instance's create info;
+its functions are `MIMI_ERROR_FUNCTION_UNSUPPORTED` until then.
 
-`mitsuami` is the published crate. `mitsuami-ffi` and `mitsuami-ffi-gen`
-aren't published yet, so they come from git: for now mitsuami's `c-api`
-branch, and once that's released, the release's tag. Patches put
-`mitsuami` (and its test kit) on the same commit: without them, the git
-`mitsuami` would be a second copy.
+Two copies of mitsuami in one process would be two cores, so the plug-in
+has none: it's written on the C API alone, with mitsuami-sys (the API
+declared for Rust), as an app is. Its widgets are nodes it makes with
+`mimiCreateNode`, which the core's functions size, place and destroy and
+the app hears; it follows them with listeners of its own
+(`mimiAddNodeListener`), where its state lives and ends. That means the
+two widgets are built twice, here on the C calls and in
+`crates/mitsuami-extras` on mitsuami's builders, for apps on the Rust
+API: the builders are the core's, and a plug-in can't have them. They're
+kept alike by being small and by their tests, which check the same
+things each way (the hint over an empty text area, the error under a
+field); a change to one is a change to both. Until there's a binding of
+mitsuami's Rust API over the C calls, that's the price of a plug-in.
+
+Its tests (`tests/ffi.rs`) are a host: mitsuami and its C API, with the
+test kit, which builds the plug-in, loads it and takes its functions
+from an instance that enabled it. They ran headless on Linux
+(2026-12-13), and libmitsuami's packaging test ran its C and C++
+wrappers' against the installed plug-in on GTK. As a plug-in it hasn't
+run on AppKit or WinUI: as an extension built into the library it passed
+natively on both (macOS 26, 2026-12-13; Windows 11, 2026-12-12).
+
+`mitsuami` is the published crate. `mitsuami-sys`, `mitsuami-ffi` (the
+tests' host) and `mitsuami-ffi-gen` aren't published yet, so they come
+from git: for now mitsuami's `c-api` branch, and once that's released,
+the release's tag. Patches put `mitsuami` (and its test kit) on the same
+commit, for the tests: without them, the git `mitsuami` would be a second
+copy in the host.
 
 Its C header, `include/mitsuami/mitsuami_rop_extras.h`, and registry
 fragment, `registry/mimi_rop_extras.xml`, are generated from the crate's
-source against mitsuami-ffi's by mitsuami-ffi-gen (`tests/header.rs`,
-which fails when either is stale); the header includes `mitsuami.h`,
-which sits next to it once installed. `links = "mitsuami-extras"`
-publishes both folders to crates that package the library
-(`DEP_MITSUAMI_EXTRAS_INCLUDE`, `DEP_MITSUAMI_EXTRAS_REGISTRY`).
+source by mitsuami-ffi-gen, against the core's registry as the generator
+holds it (`tests/header.rs`, which fails when either is stale); the
+header includes `mitsuami.h`, which sits next to it once installed. The
+library an app links hasn't the plug-in's symbols, so the header gives C
+each function as an inline call found through the instance, and bindings
+take them from `mimiGetInstanceProcAddr`. `links = "mitsuami-extras"`
+publishes both folders to what packages the plug-in
+(`DEP_MITSUAMI_EXTRAS_INCLUDE`, `DEP_MITSUAMI_EXTRAS_REGISTRY`); a
+library that only builds it beside itself, as libmitsuami does, finds
+the crate's folder with `cargo metadata`, as Cargo passes those to
+crates that link it.
 
 ## 5. Widgets
 
