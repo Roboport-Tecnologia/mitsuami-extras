@@ -9,7 +9,6 @@ use std::cell::RefCell;
 use std::ffi::{CStr, CString, c_char, c_void};
 
 use mitsuami::core::{NodeId, Prop, Ui, View};
-use mitsuami::prelude::*;
 use mitsuami_ffi::*;
 use mitsuami_test::prelude::*;
 
@@ -212,12 +211,10 @@ fn set_label(node: MimiNode, text: &CStr) {
     assert_eq!(unsafe { mimiSetTextProperty(node, MIMI_TEXT_PROPERTY_A11Y_LABEL, text.as_ptr()) }, MIMI_SUCCESS);
 }
 
-/// Whether the platform's own text area shows the placeholder.
+/// Whether the toolkit's own text area shows the placeholder: the
+/// library's, which the plug-in asks of it.
 fn native() -> bool {
-    platform! {
-        macos | gtk => false,
-        _ => true,
-    }
+    !matches!(mimiGetToolkit(), MIMI_TOOLKIT_APPKIT | MIMI_TOOLKIT_GTK)
 }
 
 fn text_area_info() -> MimiTextAreaCreateInfoROP {

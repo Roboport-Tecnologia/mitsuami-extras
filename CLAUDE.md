@@ -9,7 +9,9 @@ widgets every platform has natively; these are the rest.
   widget saying what each platform shows and why.
 - Each widget is a mitsuami custom widget (mitsuami's `docs/ARCHITECTURE.md`
   §7.3). Follow mitsuami's `CLAUDE.md` for conventions, testing, and
-  type-checking the other platforms from macOS.
+  type-checking the other platforms from macOS. Tests are headless unless
+  `MITSUAMI_NATIVE=1`; for Kirigami add
+  `-F mitsuami/kde,mitsuami-test/kde,mitsuami-ffi/kde` (`docs/ARCHITECTURE.md` §3).
 - The widgets depend on `mitsuami-widgets` (views, no core), and use
   `mitsuami_widgets::prelude`; their tests use `mitsuami`. The plug-in
   also depends on `mitsuami-model`, `mitsuami-sys` and `mitsuami-calls`

@@ -33,8 +33,18 @@ per platform, which render it uses and why.
 
 As in mitsuami: no unit tests, integration tests in
 `crates/mitsuami-extras/tests` written with `mitsuami-test`, run headless and
-natively (`MITSUAMI_NATIVE=1`). Tests assert what every platform does, and say
-where platforms differ.
+natively (`MITSUAMI_NATIVE=1`); without it, every test is headless, on
+Linux too. Tests assert what every platform does, and say where platforms
+differ. A test that depends on the render asks the toolkit as the widget
+does (`ui.toolkit()`; the plug-in's tests, `mimiGetToolkit`), never
+`platform!`: headless has no toolkit of its own, and its `Ui` says the
+target's.
+
+On Linux, Kirigami replaces GTK with the tests' host built for it, which
+features of the dev-dependencies say (a feature can't switch them):
+`MITSUAMI_NATIVE=1 cargo test --workspace -F
+mitsuami/kde,mitsuami-test/kde,mitsuami-ffi/kde`. `mitsuami-ffi/kde` is
+what makes `mimiGetToolkit`, and so the plug-in, say Qt.
 
 ## 4. C API extension
 
@@ -69,11 +79,12 @@ debug messenger), and the tests check that none does.
 
 Its tests (`tests/ffi.rs`) are a host: mitsuami and its C API, with the
 test kit, which builds the plug-in, loads it and takes its functions
-from an instance that enabled it. They ran headless on Linux
-(2026-12-13), and libmitsuami's packaging test ran its C and C++
-wrappers' against the installed plug-in on GTK. As a plug-in it hasn't
-run on AppKit or WinUI: as an extension built into the library it passed
-natively on both (macOS 26, 2026-12-13; Windows 11, 2026-12-12).
+from an instance that enabled it. Built on the calls, they passed
+natively on GTK and Kirigami, and headless (Linux, 2026-12-14). Before
+that, libmitsuami's packaging test ran its C and C++ wrappers' against
+the installed plug-in on GTK, and as an extension built into the library
+it passed natively on AppKit and WinUI (macOS 26, 2026-12-13; Windows
+11, 2026-12-12); on the calls it hasn't run there yet.
 
 Until mitsuami 3.0 is released, the crates extras depends on come from
 git: mitsuami's `c-api` branch, and then the release's tag. That's
@@ -135,8 +146,11 @@ message has one.
   maintainer, 2026-10-25). WinUI natively (2026-12-12, Windows 11:
   `tests/text_area.rs`, where XAML's own placeholder is read back, and
   `mitsuami-extras-ffi`'s `tests/ffi.rs`); that it shows was not checked
-  by eye. GTK and Kirigami only type-check: a native run must confirm
-  GTK's hint lines up and passes clicks, and Qt's placeholder shows.
+  by eye. Natively on Kirigami and GTK (2026-12-14, Linux; the plug-in's
+  too, on the calls): Qt's own placeholder is read back, and GTK's hint
+  shows and goes and passes clicks, but starts 3 points above where typed
+  text does (23 against 26, `lines_up_with_typed_text`), as it did before
+  the calls: GTK's `text_area_insets` don't place it yet.
 
 ### 5.2 FieldWithError
 
@@ -163,6 +177,7 @@ there is one, as SourceGit's popups check their fields as they're typed.
   an "Add remote" form checked as it's typed, a URL field in a row with a
   button, and Add off until both are right.
 - **Where it has run:** AppKit (last on 2026-12-13, macOS 26), WinUI
-  (2026-12-12, Windows 11) and headless (`tests/field_with_error.rs`);
+  (2026-12-12, Windows 11), GTK and Kirigami (2026-12-14, Linux; the
+  plug-in's too, on the calls) and headless (`tests/field_with_error.rs`);
   the composition is mitsuami's widgets alone, so it type-checks wherever
   mitsuami does.

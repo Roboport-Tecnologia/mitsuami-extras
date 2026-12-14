@@ -17,12 +17,10 @@ fn note(text: Signal<String>) -> impl View {
     )
 }
 
-/// Whether the platform's own text area shows it.
-fn native() -> bool {
-    platform! {
-        macos | gtk => false,
-        _ => true,
-    }
+/// Whether the toolkit's own text area shows it: asked of the `Ui`, as
+/// the widget asks.
+fn native(app: &TestApp) -> bool {
+    !matches!(app.ui().toolkit(), Toolkit::AppKit | Toolkit::Gtk)
 }
 
 #[mitsuami_test::test]
@@ -31,7 +29,7 @@ async fn shows_the_placeholder_while_empty(app: TestApp) {
     app.mount(move || note(text));
     app.expect(by_label("Message")).to_be_visible().await;
 
-    if native() {
+    if native(&app) {
         let area = app.get_by_test_id("area").native_state();
         assert!(area.props.contains(&Prop::Placeholder(HINT.into())));
         return;
@@ -48,7 +46,7 @@ async fn shows_the_placeholder_while_empty(app: TestApp) {
 /// Typing hides it, as the platform's own placeholder goes.
 #[mitsuami_test::test]
 async fn typing_hides_it(app: TestApp) {
-    if native() {
+    if native(&app) {
         return;
     }
     let text = signal(String::new());
@@ -61,7 +59,7 @@ async fn typing_hides_it(app: TestApp) {
 /// A click on the hint reaches the text area under it.
 #[mitsuami_test::test]
 async fn a_click_on_it_reaches_the_area(app: TestApp) {
-    if native() {
+    if native(&app) {
         return;
     }
     let text = signal(String::new());
@@ -79,7 +77,7 @@ async fn a_click_on_it_reaches_the_area(app: TestApp) {
 /// place.
 #[mitsuami_test::test]
 async fn lines_up_with_typed_text(app: TestApp) {
-    if native() {
+    if native(&app) {
         return;
     }
     let text = signal(String::new());
