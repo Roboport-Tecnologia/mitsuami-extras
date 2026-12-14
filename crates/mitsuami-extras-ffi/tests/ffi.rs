@@ -428,4 +428,34 @@ async fn an_instance_s_ui_goes_with_it(app: TestApp) {
     app.expect(by_label("Message")).to_be_visible().await;
 }
 
+/// As an instance's run ends with its windows open (`mimiRequestExit`),
+/// the plug-in hears it once, as the run loop decides to end, before the
+/// windows come down: its `Ui` goes then, and not again at the run's end
+/// or the instance's.
+#[mitsuami_test::test]
+async fn a_run_s_end_drops_the_instance_s_ui(app: TestApp) {
+    let instance = Instance::attach(app.ui(), true);
+    let extras = Extras::of(instance.0);
+    let (mut column, mut area) = (MimiNode::NULL, MimiNode::NULL);
+    assert_eq!(
+        unsafe { (extras.create_text_area)(instance.0, &text_area_info(), &mut column, &mut area) },
+        MIMI_SUCCESS
+    );
+    set_label(area, c"Message");
+    app.mount(move || Adopt(column));
+    app.expect(by_label("Message")).to_be_visible().await;
+
+    let before = ENDINGS.lock().unwrap().len();
+    assert_eq!(mimiRequestExit(instance.0), MIMI_SUCCESS);
+    assert!(mitsuami::core::UiCore::core(app.ui()).should_end(), "as the backend asks after its turn");
+    {
+        let endings = ENDINGS.lock().unwrap();
+        assert_eq!(endings.len(), before + 1, "told as the run loop decides to end");
+        assert_eq!(endings.last().map(String::as_str), Some("dropped the instance's Ui; 0 left"));
+    }
+    assert_eq!(mitsuami_ffi::host::detach(instance.0), MIMI_SUCCESS);
+    drop(instance);
+    assert_eq!(ENDINGS.lock().unwrap().len(), before + 1, "told once");
+}
+
 mitsuami_test::main!();
