@@ -9,9 +9,11 @@ authors.workspace = true
 repository.workspace = true
 
 [dependencies]
-mitsuami.workspace = true
+mitsuami-widgets.workspace = true
 
+# The tests are an app: the core, and its test kit.
 [dev-dependencies]
+mitsuami.workspace = true
 mitsuami-test.workspace = true
 
 [[test]]

@@ -4,8 +4,7 @@
 //! which clicks pass through, as AppKit and GTK apps add one (macOS's text
 //! view has none in its public API, GTK's text view none at all).
 
-use mitsuami::core::{NodeId, Ui, View};
-use mitsuami::prelude::*;
+use mitsuami_widgets::prelude::*;
 
 /// A [`TextArea`] with a placeholder it shows while it's empty, on every
 /// platform. The area is the app's, bound to `value`: the hint follows it.
@@ -36,18 +35,16 @@ impl TextAreaWithPlaceholder {
     }
 }
 
-/// Whether the platform's text area shows a placeholder itself.
-fn native() -> bool {
-    platform! {
-        macos | gtk => false,
-        _ => true,
-    }
+/// Whether the toolkit's text area shows a placeholder itself. Asked of
+/// the `Ui`: a plug-in's is the host's, whichever toolkit it was built for.
+fn native(ui: &Ui) -> bool {
+    !matches!(ui.toolkit(), Toolkit::AppKit | Toolkit::Gtk)
 }
 
 impl View for TextAreaWithPlaceholder {
     fn build(self, ui: &Ui) -> NodeId {
         let TextAreaWithPlaceholder { area, value, placeholder, column } = self;
-        if native() {
+        if native(ui) {
             return column.child(area.placeholder(placeholder).grow(1.0)).build(ui);
         }
         // The hint starts where the area's first line does, and leaves its

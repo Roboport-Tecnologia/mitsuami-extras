@@ -18,6 +18,10 @@ repository = "https://github.com/Roboport-Tecnologia/mitsuami-extras"
 # two copies in one process would be two cores (`docs/ARCHITECTURE.md` §4).
 # Back to the release's tag once c-api is released.
 [workspace.dependencies]
+# What views are written with, and no core: extras' widgets build on
+# whichever Ui they're given, the core's or the calls'.
+mitsuami-widgets = "3.0.0-alpha.1"
+mitsuami-model = "3.0.0-alpha.1"
 mitsuami = "3.0.0-alpha.1"
 mitsuami-test = "3.0.0-alpha.1"
 # The C API declared for Rust: all the plug-in depends on.
@@ -31,5 +35,7 @@ mitsuami-ffi = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch
 mitsuami-ffi-gen = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }
 
 [patch.crates-io]
+mitsuami-widgets = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }
+mitsuami-model = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }
 mitsuami = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }
 mitsuami-test = { git = "https://github.com/Roboport-Tecnologia/mitsuami", branch = "c-api" }

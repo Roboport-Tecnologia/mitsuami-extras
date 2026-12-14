@@ -51,18 +51,21 @@ either way. libmitsuami builds and installs it beside itself with its
 its functions are `MIMI_ERROR_FUNCTION_UNSUPPORTED` until then.
 
 Two copies of mitsuami in one process would be two cores, so the plug-in
-has none: it's written on the C API alone, with mitsuami-sys (the API
-declared for Rust), as an app is. Its widgets are nodes it makes with
-`mimiCreateNode`, which the core's functions size, place and destroy and
-the app hears; it follows them with listeners of its own
-(`mimiAddNodeListener`), where its state lives and ends. That means the
-two widgets are built twice, here on the C calls and in
-`crates/mitsuami-extras` on mitsuami's builders, for apps on the Rust
-API: the builders are the core's, and a plug-in can't have them. They're
-kept alike by being small and by their tests, which check the same
-things each way (the hint over an empty text area, the error under a
-field); a change to one is a change to both. Until there's a binding of
-mitsuami's Rust API over the C calls, that's the price of a plug-in.
+has none. Its widgets are `crates/mitsuami-extras`' own views, built on a
+`Ui` whose operations are the C API's calls (mitsuami-calls; mitsuami-ffi's
+`DESIGN.md` §14, "The seam"): their nodes are made with `mimiCreateNode`,
+so the core's functions size, place and destroy them and the app hears
+their events. That's why `crates/mitsuami-extras` depends on
+mitsuami-widgets, which has what views are written with and no core, and
+not on `mitsuami`. It also chooses a platform's render by the `Ui`'s
+toolkit (`ui.toolkit()`), not at compile time: the plug-in is built once,
+and the toolkit is that of whichever library loads it. The C functions
+hold what a view's builder takes (the text, the placeholder, the error)
+in signals, which their setters set, and give the app's `userData` to the
+nodes they return. Each column's effects live in a scope of their own,
+which ends with the column, as its listener (`mimiAddNodeListener`) hears.
+A widget the calls can't carry says so (`MIMI-calls-gap`, through the
+debug messenger), and the tests check that none does.
 
 Its tests (`tests/ffi.rs`) are a host: mitsuami and its C API, with the
 test kit, which builds the plug-in, loads it and takes its functions
@@ -72,12 +75,12 @@ wrappers' against the installed plug-in on GTK. As a plug-in it hasn't
 run on AppKit or WinUI: as an extension built into the library it passed
 natively on both (macOS 26, 2026-12-13; Windows 11, 2026-12-12).
 
-`mitsuami` is the published crate. `mitsuami-sys`, `mitsuami-ffi` (the
-tests' host) and `mitsuami-ffi-gen` aren't published yet, so they come
-from git: for now mitsuami's `c-api` branch, and once that's released,
-the release's tag. Patches put `mitsuami` (and its test kit) on the same
-commit, for the tests: without them, the git `mitsuami` would be a second
-copy in the host.
+`mitsuami-widgets` and `mitsuami-model` are published with `mitsuami` (from 3.0).
+`mitsuami-sys`, `mitsuami-calls`, `mitsuami-ffi` (the tests' host) and
+`mitsuami-ffi-gen` aren't published yet, so they come from git: for now
+mitsuami's `c-api` branch, and once that's released, the release's tag.
+Patches put the published ones (and the test kit) on the same commit:
+without them, the git crates' copies would be second copies in the host.
 
 Its C header, `include/mitsuami/mitsuami_rop_extras.h`, and registry
 fragment, `registry/mimi_rop_extras.xml`, are generated from the crate's

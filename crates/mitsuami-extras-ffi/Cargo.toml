@@ -28,7 +28,8 @@ mitsuami-sys.workspace = true
 # extras' views, built on a `Ui` over the C API's calls.
 mitsuami-extras = { path = "../mitsuami-extras" }
 mitsuami-calls.workspace = true
-mitsuami.workspace = true
+mitsuami-widgets.workspace = true
+mitsuami-model.workspace = true
 
 # The tests are a host: an app with mitsuami and its C API in it, which
 # loads the plug-in.

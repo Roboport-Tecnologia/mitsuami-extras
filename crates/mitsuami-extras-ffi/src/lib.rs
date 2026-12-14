@@ -16,13 +16,12 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
 
-use mitsuami::core::{NodeId, Prop, Ui, View};
-use mitsuami::prelude::*;
-use mitsuami::reactive::Owner;
 use mitsuami_calls::Calls;
 use mitsuami_extras::{FieldWithError, TextAreaWithPlaceholder};
+use mitsuami_model::widget::Prop;
 use mitsuami_sys::plugin::{Error, Result};
 use mitsuami_sys::{self as sys, Api, Extension, ok};
+use mitsuami_widgets::prelude::*;
 use sys::*;
 
 mod api;
@@ -147,19 +146,28 @@ unsafe fn out<'a, T>(ptr: *mut T, what: &str) -> Result<&'a mut T> {
     unsafe { ptr.as_mut() }.ok_or_else(|| Error::of(what, "null", format!("{what} is NULL")))
 }
 
-/// Builds `view` into `instance` in a scope of its own, then puts it in
-/// `parent` and keeps `state(owner)` with it; if that fails, the column,
-/// what's in it and the scope go.
+/// Gives `node`'s events `user_data`, the app's.
+fn tag(ui: &Ui, node: NodeId, user_data: *mut c_void) {
+    ui.host::<Calls>().expect("the plug-in's Ui is the calls'").set_user_data(node, user_data);
+}
+
+/// Builds `view` into `instance` in a scope of its own, its column's
+/// events carrying `user_data`, then puts it in `parent` and keeps
+/// `state(owner)` with it; if that fails, the column, what's in it and the
+/// scope go.
 fn build(
     api: &Api,
     instance: MimiInstance,
     parent: MimiNode,
+    user_data: *mut c_void,
     view: impl View,
     state: impl FnOnce(Owner) -> State,
 ) -> Result<MimiNode> {
     let ui = ui(instance);
     let owner = Owner::new_root();
-    let column = handle(owner.with(|| view.build(&ui)));
+    let built = owner.with(|| view.build(&ui));
+    tag(&ui, built, user_data);
+    let column = handle(built);
     let placed = || {
         if parent != MimiNode::NULL {
             ok(unsafe { (api.mimiAppendChildren)(parent, 1, &column) })?;
@@ -203,14 +211,20 @@ pub unsafe extern "C" fn mimiCreateTextAreaROP(
         let placeholder = signal(unsafe { sys::text(info.placeholder, "createInfo.placeholder")? });
         let value = signal(unsafe { sys::text(info.value, "createInfo.value")? });
         let view = TextAreaWithPlaceholder::new(TextArea::new().bind(value), value, placeholder);
-        let made = build(api, instance, info.parent, view, |owner| State::TextArea { value, placeholder, owner })?;
+        let made = build(api, instance, info.parent, info.userData, view, |owner| State::TextArea {
+            value,
+            placeholder,
+            owner,
+        })?;
         // The column's first node is the area; the hint, where there is
         // one, follows it.
-        let text_area = ui(instance).children(id(made)).first().copied().map_or(MimiNode::NULL, handle);
-        // TODO(mitsuami-calls): the column's `info.userData` and the
-        // area's `info.areaUserData`, which the calls can't set yet.
+        let ui = ui(instance);
+        let text_area = ui.children(id(made)).first().copied();
+        if let Some(text_area) = text_area {
+            tag(&ui, text_area, info.areaUserData);
+        }
         *column_out = made;
-        *area_out = text_area;
+        *area_out = text_area.map_or(MimiNode::NULL, handle);
         Ok(())
     })
 }
@@ -324,8 +338,8 @@ pub unsafe extern "C" fn mimiCreateFieldWithErrorROP(
         let error = signal(None::<String>);
         let view = FieldWithError::new(Adopt(id(content)), error);
         let field = id(field);
-        *column_out = build(api, instance, info.parent, view, |owner| State::Field { field, error, owner })?;
-        // TODO(mitsuami-calls): the column's `info.userData`.
+        *column_out =
+            build(api, instance, info.parent, info.userData, view, |owner| State::Field { field, error, owner })?;
         Ok(())
     })
 }
