@@ -66,6 +66,12 @@ thread_local! {
 /// instance's debug messenger, verbosely, with how many instances' `Ui`s
 /// are left.
 unsafe extern "C" fn instance_ending(instance: MimiInstance) {
+    // A panic is said to the instance's messenger, not unwound into the
+    // library.
+    sys::plugin::guard(instance, c"instance_ending", || drop_ui(instance));
+}
+
+fn drop_ui(instance: MimiInstance) {
     let (ui, left) = UIS.with(|uis| {
         let mut uis = uis.borrow_mut();
         (uis.remove(&instance.0), uis.len())
@@ -137,11 +143,15 @@ fn keep(api: &Api, column: MimiNode, state: State) -> Result<()> {
 }
 
 /// Hears a column: its state, and its view's effects, go with it.
+/// A panic in it is said on stderr (the node, going, has no instance to
+/// say it to), as unwinding into the library would abort the app.
 unsafe extern "C" fn on_column(event: *const MimiEventDataBaseHeader, state: *mut c_void) {
-    if unsafe { (*event).r#type } == MIMI_TYPE_EVENT_DATA_NODE_DESTROYED {
-        let state = unsafe { Box::from_raw(state.cast::<State>()) };
-        state.owner().dispose();
-    }
+    sys::plugin::guard(MimiInstance(0), c"the column listener", || {
+        if unsafe { (*event).r#type } == MIMI_TYPE_EVENT_DATA_NODE_DESTROYED {
+            let state = unsafe { Box::from_raw(state.cast::<State>()) };
+            state.owner().dispose();
+        }
+    });
 }
 
 /// The create info at `ptr`, checked as the core checks its own: there,
