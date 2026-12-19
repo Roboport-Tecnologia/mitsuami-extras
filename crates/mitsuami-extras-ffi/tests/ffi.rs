@@ -493,4 +493,31 @@ async fn a_failed_field_leaves_the_app_s_field(app: TestApp) {
     assert_eq!(parent, MimiNode::NULL, "and in no column");
 }
 
+/// Extras' functions run on the instance's thread alone, as the core's do:
+/// its widgets' state is that thread's. On another, they're refused before
+/// they do anything.
+#[mitsuami_test::test]
+async fn another_thread_is_refused(app: TestApp) {
+    let instance = Instance::attach(app.ui(), true);
+    let extras = Extras::of(instance.0);
+    let (mut column, mut area) = (MimiNode::NULL, MimiNode::NULL);
+    assert_eq!(
+        unsafe { (extras.create_text_area)(instance.0, &text_area_info(), &mut column, &mut area) },
+        MIMI_SUCCESS
+    );
+    let on = instance.0;
+    let (created, made, set) = std::thread::spawn(move || {
+        let (mut made, mut made_area) = (MimiNode::NULL, MimiNode::NULL);
+        let created = unsafe { (extras.create_text_area)(on, &text_area_info(), &mut made, &mut made_area) };
+        let set = unsafe { (extras.set_value)(column, c"from elsewhere".as_ptr()) };
+        (created, made, set)
+    })
+    .join()
+    .expect("the other thread ends");
+    assert_eq!(created, MIMI_ERROR_WRONG_THREAD);
+    assert_eq!(made, MimiNode::NULL, "nothing made");
+    assert_eq!(set, MIMI_ERROR_WRONG_THREAD);
+    assert_eq!(text_property(area, MIMI_TEXT_PROPERTY_VALUE), "", "nothing set");
+}
+
 mitsuami_test::main!();
