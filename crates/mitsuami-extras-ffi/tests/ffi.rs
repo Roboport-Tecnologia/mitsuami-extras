@@ -458,4 +458,39 @@ async fn a_run_s_end_drops_the_instance_s_ui(app: TestApp) {
     assert_eq!(ENDINGS.lock().unwrap().len(), before + 1, "told once");
 }
 
+/// A field whose column can't be placed (its parent is gone) is the app's
+/// as before: the failed call leaves it, and makes nothing.
+#[mitsuami_test::test]
+async fn a_failed_field_leaves_the_app_s_field(app: TestApp) {
+    let instance = Instance::attach(app.ui(), true);
+    let extras = Extras::of(instance.0);
+    let field = node(&instance, MIMI_NODE_KIND_TEXT_INPUT);
+    let gone = node(&instance, MIMI_NODE_KIND_CONTAINER);
+    assert_eq!(mimiDestroyNode(gone), MIMI_SUCCESS);
+    let info = MimiFieldWithErrorCreateInfoROP {
+        r#type: MIMI_TYPE_FIELD_WITH_ERROR_CREATE_INFO_ROP,
+        next: std::ptr::null(),
+        flags: 0,
+        parent: gone,
+        userData: std::ptr::null_mut(),
+        content: field,
+        field,
+    };
+    let mut column = MimiNode::NULL;
+    assert_eq!(unsafe { (extras.create_field)(instance.0, &info, &mut column) }, MIMI_ERROR_HANDLE_INVALID);
+    assert_eq!(column, MimiNode::NULL, "nothing made");
+    assert_ne!(mimiIsNodeValid(field), MIMI_FALSE, "the app's field is still there");
+    let mut parent = MimiNode(1);
+    assert_eq!(unsafe { mimiGetParent(field, &mut parent) }, MIMI_SUCCESS);
+    assert_eq!(parent, MimiNode::NULL, "and where it was");
+
+    // Its column can't go in the field it holds either: the field is
+    // taken back out before the column goes.
+    let info = MimiFieldWithErrorCreateInfoROP { parent: field, ..info };
+    assert_ne!(unsafe { (extras.create_field)(instance.0, &info, &mut column) }, MIMI_SUCCESS);
+    assert_ne!(mimiIsNodeValid(field), MIMI_FALSE, "the app's field is still there");
+    assert_eq!(unsafe { mimiGetParent(field, &mut parent) }, MIMI_SUCCESS);
+    assert_eq!(parent, MimiNode::NULL, "and in no column");
+}
+
 mitsuami_test::main!();

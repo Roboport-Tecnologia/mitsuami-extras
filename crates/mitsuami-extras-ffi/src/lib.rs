@@ -90,6 +90,12 @@ fn drop_ui(instance: MimiInstance) {
     unsafe { (sys::plugin::api().mimiSubmitDebugMessage)(instance, MIMI_DEBUG_MESSAGE_SEVERITY_VERBOSE_BIT, &data) };
 }
 
+/// The `Ui` that built into `instance`, if it has one: a setter's, which
+/// never makes one.
+fn built_ui(instance: MimiInstance) -> Option<Ui> {
+    UIS.with(|uis| uis.borrow().get(&instance.0).cloned())
+}
+
 /// The `Ui` that builds views into `instance`.
 fn ui(instance: MimiInstance) -> Ui {
     UIS.with(|uis| {
@@ -113,8 +119,8 @@ enum State {
     /// A text area's: its text, which the user edits too, and its
     /// placeholder.
     TextArea { value: Signal<String>, placeholder: Signal<String>, owner: Owner },
-    /// A field's: the field its error marks, and the error.
-    Field { field: NodeId, error: Signal<Option<String>>, owner: Owner },
+    /// A field's: its instance, the field its error marks, and the error.
+    Field { instance: MimiInstance, field: NodeId, error: Signal<Option<String>>, owner: Owner },
 }
 
 impl State {
@@ -187,30 +193,43 @@ fn tag(ui: &Ui, node: NodeId, user_data: *mut c_void) {
     ui.host::<Calls>().expect("the plug-in's Ui is the calls'").set_user_data(node, user_data);
 }
 
-/// Builds `view` into `instance` in a scope of its own, its column's
-/// events carrying `user_data`, then puts it in `parent` and keeps
-/// `state(owner)` with it; if that fails, the column, what's in it and the
-/// scope go.
-fn build(
+/// Builds the view `make` gives into `instance`, in a scope of its own
+/// that its signals are made in too, so they go with the column; its
+/// column's events carry `user_data`. Then puts it in `parent` and keeps
+/// the state `make` gave with it. If that fails, the column, what's in it
+/// and the scope go, but `adopted`, the app's node the view holds, is taken
+/// out first: it stays the app's.
+fn build<V: View>(
     api: &Api,
     instance: MimiInstance,
     parent: MimiNode,
     user_data: *mut c_void,
-    view: impl View,
-    state: impl FnOnce(Owner) -> State,
+    adopted: Option<MimiNode>,
+    make: impl FnOnce(Owner) -> (V, State),
 ) -> Result<MimiNode> {
+    // A parent that's gone fails before anything is made, or moved.
+    if parent != MimiNode::NULL {
+        let mut kind = 0;
+        ok(unsafe { (api.mimiGetNodeKind)(parent, &mut kind) })?;
+    }
     let ui = ui(instance);
     let owner = Owner::new_root();
-    let built = owner.with(|| view.build(&ui));
+    let (built, state) = owner.with(|| {
+        let (view, state) = make(owner);
+        (view.build(&ui), state)
+    });
     tag(&ui, built, user_data);
     let column = handle(built);
     let placed = || {
         if parent != MimiNode::NULL {
             ok(unsafe { (api.mimiAppendChildren)(parent, 1, &column) })?;
         }
-        keep(api, column, state(owner))
+        keep(api, column, state)
     };
     placed().inspect_err(|_| {
+        if let Some(adopted) = adopted {
+            unsafe { (api.mimiDetachNode)(adopted) };
+        }
         unsafe { (api.mimiDestroyNode)(column) };
         owner.dispose();
     })?;
@@ -244,13 +263,12 @@ pub unsafe extern "C" fn mimiCreateTextAreaROP(
         let area_out = unsafe { out(area, "area")? };
         let info =
             unsafe { input(createInfo, MIMI_TYPE_TEXT_AREA_CREATE_INFO_ROP, "MIMI_TYPE_TEXT_AREA_CREATE_INFO_ROP")? };
-        let placeholder = signal(unsafe { sys::text(info.placeholder, "createInfo.placeholder")? });
-        let value = signal(unsafe { sys::text(info.value, "createInfo.value")? });
-        let view = TextAreaWithPlaceholder::new(TextArea::new().bind(value), value, placeholder);
-        let made = build(api, instance, info.parent, info.userData, view, |owner| State::TextArea {
-            value,
-            placeholder,
-            owner,
+        let placeholder = unsafe { sys::text(info.placeholder, "createInfo.placeholder")? };
+        let value = unsafe { sys::text(info.value, "createInfo.value")? };
+        let made = build(api, instance, info.parent, info.userData, None, |owner| {
+            let (value, placeholder) = (signal(value), signal(placeholder));
+            let view = TextAreaWithPlaceholder::new(TextArea::new().bind(value), value, placeholder);
+            (view, State::TextArea { value, placeholder, owner })
         })?;
         // The column's first node is the area; the hint, where there is
         // one, follows it.
@@ -374,11 +392,11 @@ pub unsafe extern "C" fn mimiCreateFieldWithErrorROP(
         if !matches!(kind, MIMI_NODE_KIND_TEXT_INPUT | MIMI_NODE_KIND_PASSWORD_INPUT | MIMI_NODE_KIND_TEXT_AREA) {
             return Err(Error::of("createInfo.field", "kind", "createInfo.field isn't a field that shows an error"));
         }
-        let error = signal(None::<String>);
-        let view = FieldWithError::new(Adopt(id(content)), error);
         let field = id(field);
-        *column_out =
-            build(api, instance, info.parent, info.userData, view, |owner| State::Field { field, error, owner })?;
+        *column_out = build(api, instance, info.parent, info.userData, Some(content), |owner| {
+            let error = signal(None::<String>);
+            (FieldWithError::new(Adopt(id(content)), error), State::Field { instance, field, error, owner })
+        })?;
         Ok(())
     })
 }
@@ -398,12 +416,14 @@ pub unsafe extern "C" fn mimiSetFieldErrorROP(column: MimiNode, error: *const c_
     EXTENSION.call_on(c"mimiSetFieldErrorROP", column, |api| {
         let text = unsafe { sys::text(error, "error")? };
         match state(column, "field")? {
-            State::Field { field, error, .. } => {
+            State::Field { instance, field, error, .. } => {
                 let text = (!text.is_empty()).then_some(text);
                 error.set(text.clone());
                 // The field is the app's: it may have destroyed it.
-                if unsafe { (api.mimiIsNodeValid)(handle(field)) } != MIMI_FALSE {
-                    ui_of(column).set_prop(field, Prop::Error(text));
+                if unsafe { (api.mimiIsNodeValid)(handle(field)) } != MIMI_FALSE
+                    && let Some(ui) = built_ui(instance)
+                {
+                    ui.set_prop(field, Prop::Error(text));
                 }
                 Ok(())
             }
@@ -412,11 +432,4 @@ pub unsafe extern "C" fn mimiSetFieldErrorROP(column: MimiNode, error: *const c_
             }
         }
     })
-}
-
-/// The `Ui` that built `column`: its instance's.
-fn ui_of(column: MimiNode) -> Ui {
-    let mut instance = MimiInstance(0);
-    unsafe { (sys::plugin::api().mimiGetNodeInstance)(column, &mut instance) };
-    ui(instance)
 }

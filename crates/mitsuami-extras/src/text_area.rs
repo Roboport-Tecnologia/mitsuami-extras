@@ -60,7 +60,8 @@ impl View for TextAreaWithPlaceholder {
             .start(insets.left)
             .end(insets.right)
             .click_through(true)
-            .hidden(move || !value.get().is_empty())
+            // Read in place: it runs as each key is typed.
+            .hidden(move || !value.with(String::is_empty))
             .child(Text::new(placeholder).color(Color::Placeholder));
         column.children((area, hint)).build(ui)
     }
