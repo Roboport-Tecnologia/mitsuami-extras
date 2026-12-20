@@ -20,7 +20,7 @@ fn note(text: Signal<String>) -> impl View {
 /// Whether the toolkit's own text area shows it: asked of the `Ui`, as
 /// the widget asks.
 fn native(app: &TestApp) -> bool {
-    !matches!(app.ui().toolkit(), Toolkit::AppKit | Toolkit::Gtk)
+    !matches!(app.ui().toolkit(), Toolkit::AppKit | Toolkit::Gtk | Toolkit::Win32)
 }
 
 #[mitsuami_test::test]
@@ -29,10 +29,12 @@ async fn shows_the_placeholder_while_empty(app: TestApp) {
     app.mount(move || note(text));
     app.expect(by_label("Message")).to_be_visible().await;
 
-    // The area holds it on every toolkit, shown or not.
-    let area = app.get_by_test_id("area").native_state();
-    assert!(area.props.contains(&Prop::Placeholder(HINT.into())));
+    // The area holds it on every toolkit, shown or not; where the
+    // toolkit shows it, the platform's control has it.
+    let area = app.get_by_test_id("area");
+    assert!(app.ui().props(area.id()).contains(&Prop::Placeholder(HINT.into())));
     if native(&app) {
+        assert!(area.native_state().props.contains(&Prop::Placeholder(HINT.into())));
         return;
     }
     app.expect(by_text(HINT)).to_be_visible().await;

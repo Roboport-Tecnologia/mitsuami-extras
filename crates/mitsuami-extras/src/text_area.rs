@@ -1,8 +1,9 @@
 //! A text area with a placeholder on every platform: the platform's own
 //! where its text area has one (Qt's `TextArea`, XAML's `TextBox`), and
 //! elsewhere a hint laid over the first line in the placeholder colour,
-//! which clicks pass through, as AppKit and GTK apps add one (macOS's text
-//! view has none in its public API, GTK's text view none at all).
+//! which clicks pass through, as AppKit, GTK and Win32 apps add one
+//! (macOS's text view has none in its public API, GTK's text view none at
+//! all, and a Win32 edit control's cue banner shows on one line only).
 
 use mitsuami_widgets::prelude::*;
 
@@ -38,15 +39,15 @@ impl TextAreaWithPlaceholder {
 /// Whether the toolkit's text area shows a placeholder itself. Asked of
 /// the `Ui`: a plug-in's is the host's, whichever toolkit it was built for.
 fn native(ui: &Ui) -> bool {
-    !matches!(ui.toolkit(), Toolkit::AppKit | Toolkit::Gtk)
+    !matches!(ui.toolkit(), Toolkit::AppKit | Toolkit::Gtk | Toolkit::Win32)
 }
 
 impl View for TextAreaWithPlaceholder {
     fn build(self, ui: &Ui) -> NodeId {
         let TextAreaWithPlaceholder { area, value, placeholder, column } = self;
         // The area holds its placeholder on every toolkit, where an app (or
-        // a binding, which reads it back) finds it; AppKit's and GTK's keep
-        // it without showing it.
+        // a binding, which reads it back) finds it; where the toolkit's own
+        // doesn't show one (AppKit, GTK, Win32), it's kept, not shown.
         let area = area.placeholder(placeholder.clone()).grow(1.0);
         if native(ui) {
             return column.child(area).build(ui);

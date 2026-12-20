@@ -129,6 +129,7 @@ message has one.
 | Kirigami | native: `QQC2.TextArea.placeholderText` | Qt's text area has one. |
 | AppKit | composed: a hint over the first line | `NSTextView` has no placeholder in its public API (a private `placeholderString`, not used); AppKit apps draw the hint over the text view. |
 | GTK | composed: a hint over the first line | `GtkTextView` has none; GTK apps lay a label over it in an overlay, with `can-target` off. |
+| Win32 | composed: a hint over the first line | An edit control's cue banner (`EM_SETCUEBANNER`) shows on a single-line edit only, not a multi-line one. |
 
 - **The hint** is a `Text` in `Color::Placeholder` at the text area's
   `text_area_insets`, in a container clicks pass through
@@ -141,7 +142,8 @@ message has one.
   each with its own `userData`; the value and the placeholder are set
   through extras' functions (so the hint follows them), the rest on the
   text area with the core's. The area holds the placeholder on every
-  toolkit (AppKit's and GTK's keep it without showing it), so it reads
+  toolkit (where the toolkit's doesn't show it, AppKit's, GTK's and
+  Win32's, it's kept, not shown), so it reads
   back as its `MIMI_TEXT_PROPERTY_PLACEHOLDER`, which the setter mirrors.
 - **Example:** `cargo run -p mitsuami-extras --example text_area`: an empty
   commit message whose placeholder the app can change and clear back to, a
@@ -171,6 +173,7 @@ there is one, as SourceGit's popups check their fields as they're typed.
 | AppKit | composed: a caption under the field | `NSTextField` has no error state; macOS forms show the message by the field. |
 | WinUI | composed: a caption under the field | WinUI 3 dropped XAML's input validation; Fluent forms show the message under the field. |
 | Kirigami | composed: a caption under the field | Qt Quick's fields have no error state; KDE forms show the message by the field. |
+| Win32 | composed: a caption under the field | An edit control has no error state; Windows forms show the message by the field. |
 
 - **The field is marked by mitsuami,** not here: the app gives it the same
   error (`TextInput::error`, `Prop::Error`), which sets the platform's

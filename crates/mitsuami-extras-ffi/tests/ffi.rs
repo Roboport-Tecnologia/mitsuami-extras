@@ -238,7 +238,7 @@ fn set_label(node: MimiNode, text: &CStr) {
 /// Whether the toolkit's own text area shows the placeholder: the
 /// library's, which the plug-in asks of it.
 fn native() -> bool {
-    !matches!(mimiGetToolkit(), MIMI_TOOLKIT_APPKIT | MIMI_TOOLKIT_GTK)
+    !matches!(mimiGetToolkit(), MIMI_TOOLKIT_APPKIT | MIMI_TOOLKIT_GTK | MIMI_TOOLKIT_WIN32)
 }
 
 fn text_area_info() -> MimiTextAreaCreateInfoROP {
