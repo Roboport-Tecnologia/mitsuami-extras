@@ -45,7 +45,7 @@ features of the dev-dependencies say (a feature can't switch them):
 `MITSUAMI_NATIVE=1 cargo test --workspace -F
 mitsuami/kde,mitsuami-test/kde,mitsuami-ffi/kde`. `mitsuami-ffi/kde` is
 what makes `mimiGetToolkit` say `MIMI_TOOLKIT_QT`, and so the plug-in
-compose as for Kirigami. With
+render as on Kirigami (Qt's own placeholder). With
 `gtk-kde` in place of `kde`, the host has both and picks one as it starts
 (`MITSUAMI_BACKEND=gtk` or `kirigami`; else Kirigami in a Plasma session).
 On Windows, Win32 replaces WinUI the same way: `-F
