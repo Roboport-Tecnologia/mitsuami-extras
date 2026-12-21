@@ -40,16 +40,18 @@ does (`ui.toolkit()`; the plug-in's tests, `mimiGetToolkit`), never
 `platform!`: headless has no toolkit of its own, and its `Ui` says the
 target's.
 
-On Linux, Kirigami replaces GTK with the tests' host built for it, which
-features of the dev-dependencies say (a feature can't switch them):
-`MITSUAMI_NATIVE=1 cargo test --workspace -F
-mitsuami/kde,mitsuami-test/kde,mitsuami-ffi/kde`. `mitsuami-ffi/kde` is
-what makes `mimiGetToolkit` say `MIMI_TOOLKIT_QT`, and so the plug-in
-render as on Kirigami (Qt's own placeholder). With
-`gtk-kde` in place of `kde`, the host has both and picks one as it starts
-(`MITSUAMI_BACKEND=gtk` or `kirigami`; else Kirigami in a Plasma session).
-On Windows, Win32 replaces WinUI the same way: `-F
-mitsuami/win32,mitsuami-test/win32,mitsuami-ffi/win32`.
+On Linux the tests run on the two-toolkit build, whose host has GTK and
+Kirigami and picks one as it starts: `cargo test --workspace -F
+mitsuami/gtk-kde,mitsuami-test/gtk-kde,mitsuami-ffi/gtk-kde`, once with
+`MITSUAMI_BACKEND=gtk` and once with `MITSUAMI_BACKEND=kirigami` (unset:
+Kirigami in a Plasma session, else GTK), headless and with
+`MITSUAMI_NATIVE=1`. Features of the dev-dependencies say it, as a
+feature can't switch them; the crates themselves keep mitsuami's default,
+GTK alone, as an app picks its toolkits. `mimiGetToolkit` follows the
+toolkit the host runs, so the plug-in renders as that one does (on
+Kirigami, `MIMI_TOOLKIT_QT`: Qt's own placeholder). `kde` in place of
+`gtk-kde` builds Kirigami alone. On Windows, Win32 replaces WinUI the
+same way: `-F mitsuami/win32,mitsuami-test/win32,mitsuami-ffi/win32`.
 
 ## 4. C API extension
 

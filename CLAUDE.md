@@ -10,8 +10,11 @@ widgets every platform has natively; these are the rest.
 - Each widget is a mitsuami custom widget (mitsuami's `docs/ARCHITECTURE.md`
   §7.3). Follow mitsuami's `CLAUDE.md` for conventions, testing, and
   type-checking the other platforms from macOS. Tests are headless unless
-  `MITSUAMI_NATIVE=1`; for Kirigami add
-  `-F mitsuami/kde,mitsuami-test/kde,mitsuami-ffi/kde` (`docs/ARCHITECTURE.md` §3).
+  `MITSUAMI_NATIVE=1`. On Linux, build and test the two-toolkit build:
+  `-F mitsuami/gtk-kde,mitsuami-test/gtk-kde,mitsuami-ffi/gtk-kde`, run
+  with `MITSUAMI_BACKEND=gtk` and again with `=kirigami`
+  (`docs/ARCHITECTURE.md` §3). The crates keep depending on mitsuami's
+  default (GTK alone): extras is a library, and the app picks.
 - The widgets depend on `mitsuami-widgets` (views, no core), and use
   `mitsuami_widgets::prelude`; their tests use `mitsuami`. The plug-in
   also depends on `mitsuami-model`, `mitsuami-sys` and `mitsuami-calls`
