@@ -123,6 +123,14 @@ library that only builds it beside itself, as libmitsuami does, finds
 the crate's folder with `cargo metadata`, as Cargo passes those to
 crates that link it.
 
+The API grows by the core's rules (mitsuami-ffi's `DESIGN.md` §15):
+`tests/compat.rs` fails when the fragment breaks what its baseline,
+`registry/baseline/mimi_rop_extras.xml`, promised. Until 1.0 the baseline
+is a snapshot, and a break is made on purpose:
+`MITSUAMI_ACCEPT_ABI_BREAK=1 cargo test -p mitsuami-extras-ffi --test compat`
+makes the fragment as it is the baseline. From 1.0 it's the last
+release's, written as the release is made.
+
 ## 5. Widgets
 
 ### 5.1 TextAreaWithPlaceholder
