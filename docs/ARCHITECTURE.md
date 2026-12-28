@@ -91,9 +91,9 @@ debug messenger), and the tests check that none does.
 Its tests (`tests/ffi.rs`) are a host: mitsuami and its C API, with the
 test kit, which builds the plug-in, loads it and takes its functions
 from an instance that enabled it. Built on the calls, they last passed
-natively and headless on GTK and Kirigami (Linux, 2026-12-28), natively
-on WinUI and Win32 (Windows 11, 2026-12-28; headless on 2026-12-15 and
-2026-12-20), and natively and headless on AppKit (macOS 26, 2026-12-15).
+natively and headless on GTK and Kirigami (Linux) and AppKit (macOS 26),
+all on 2026-12-28, and natively on WinUI and Win32 (Windows 11,
+2026-12-28; headless on 2026-12-15 and 2026-12-20).
 The runs of 2026-12-28, here and in §5, are of `1aafde1`, on mitsuami's
 c-api `990f09cd`. Before the calls, libmitsuami's packaging test ran its
 C and C++ wrappers' against the installed plug-in on GTK, and as an
@@ -165,7 +165,7 @@ message has one.
 - **Example:** `cargo run -p mitsuami-extras --example text_area`: an empty
   commit message whose placeholder the app can change and clear back to, a
   note that starts with text, and a read-only area.
-- **Where it has run:** headless and AppKit (last on 2026-12-15, macOS 26,
+- **Where it has run:** headless and AppKit (last on 2026-12-28, macOS 26,
   the plug-in's on the calls: `tests/text_area.rs`: the hint shows and
   goes, a click on it reaches the area, and it starts where typed text
   does, from captures; `mitsuami-extras-ffi`'s `tests/ffi.rs`). A click on
@@ -210,7 +210,7 @@ there is one, as SourceGit's popups check their fields as they're typed.
 - **Example:** `cargo run -p mitsuami-extras --example field_with_error`:
   an "Add remote" form checked as it's typed, a URL field in a row with a
   button, and Add off until both are right.
-- **Where it has run:** AppKit (last on 2026-12-15, macOS 26), WinUI and
+- **Where it has run:** AppKit (last on 2026-12-28, macOS 26), WinUI and
   Win32 (last on 2026-12-28, Windows 11), GTK and Kirigami (last on
   2026-12-28, Linux), the plug-in's on the calls on all five, and headless
   (`tests/field_with_error.rs`); the composition is mitsuami's widgets
