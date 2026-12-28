@@ -90,11 +90,13 @@ debug messenger), and the tests check that none does.
 
 Its tests (`tests/ffi.rs`) are a host: mitsuami and its C API, with the
 test kit, which builds the plug-in, loads it and takes its functions
-from an instance that enabled it. Built on the calls, they passed
-natively on GTK and Kirigami and headless (Linux, 2026-12-14), and
-natively and headless on AppKit (macOS 26) and WinUI (Windows 11), both
-on 2026-12-15, and on Win32 (Windows 11, 2026-12-20). Before the calls, libmitsuami's packaging test ran its C
-and C++ wrappers' against the installed plug-in on GTK, and as an
+from an instance that enabled it. Built on the calls, they last passed
+natively and headless on GTK and Kirigami (Linux, 2026-12-28), natively
+on WinUI and Win32 (Windows 11, 2026-12-28; headless on 2026-12-15 and
+2026-12-20), and natively and headless on AppKit (macOS 26, 2026-12-15).
+The runs of 2026-12-28, here and in §5, are of `1aafde1`, on mitsuami's
+c-api `990f09cd`. Before the calls, libmitsuami's packaging test ran its
+C and C++ wrappers' against the installed plug-in on GTK, and as an
 extension built into the library they passed natively on AppKit
 (2026-12-13) and WinUI (2026-12-12).
 
@@ -163,22 +165,25 @@ message has one.
 - **Example:** `cargo run -p mitsuami-extras --example text_area`: an empty
   commit message whose placeholder the app can change and clear back to, a
   note that starts with text, and a read-only area.
-- **Where it has run:** headless and AppKit (last on 2026-12-15, macOS
-  26, the plug-in's on the calls: `tests/text_area.rs`: the hint shows
-  and goes, a click on it reaches the area, and it starts where typed
-  text does, from captures; `mitsuami-extras-ffi`'s `tests/ffi.rs`). A click
-  on the hint reaching the text ran by hand in the example on AppKit (the
-  maintainer, 2026-10-25). WinUI natively and headless (last on
-  2026-12-15, Windows 11, the plug-in's on the calls: `tests/text_area.rs`,
-  where XAML's own placeholder is read back, and `mitsuami-extras-ffi`'s
-  `tests/ffi.rs`); that it shows was not checked by eye. Win32 natively
-  and headless (2026-12-20, Windows 11, the plug-in's on the calls too):
-  the hint shows and goes, a click on it reaches the area, and it starts
-  where typed text does (`lines_up_with_typed_text`). Natively on Kirigami and GTK (2026-12-14, Linux; the plug-in's
-  too, on the calls): Qt's own placeholder is read back, and GTK's hint
-  shows and goes and passes clicks, but starts 3 points above where typed
-  text does (23 against 26, `lines_up_with_typed_text`), as it did before
-  the calls: GTK's `text_area_insets` don't place it yet.
+- **Where it has run:** headless and AppKit (last on 2026-12-15, macOS 26,
+  the plug-in's on the calls: `tests/text_area.rs`: the hint shows and
+  goes, a click on it reaches the area, and it starts where typed text
+  does, from captures; `mitsuami-extras-ffi`'s `tests/ffi.rs`). A click on
+  the hint reaching the text ran by hand in the example on AppKit (the
+  maintainer, 2026-10-25). WinUI natively (last on 2026-12-28, Windows 11,
+  the plug-in's on the calls; headless on 2026-12-15:
+  `tests/text_area.rs`, where XAML's own placeholder is read back, and
+  `mitsuami-extras-ffi`'s `tests/ffi.rs`); that it shows was not checked
+  by eye. Win32 natively (last on 2026-12-28, Windows 11, the plug-in's on
+  the calls too; headless on 2026-12-20): the hint shows and goes, a click
+  on it reaches the area, and it starts where typed text does
+  (`lines_up_with_typed_text`). Natively and headless on Kirigami and GTK
+  (last on 2026-12-28, Linux; the plug-in's too, on the calls): Qt's own
+  placeholder is read back, and GTK's hint shows and goes and passes
+  clicks, but starts 3 points above where typed text does (23 against 26,
+  `lines_up_with_typed_text`, which failed in 16 of 17 native runs on
+  2026-12-28), as it did before the calls: GTK's `text_area_insets` don't
+  place it yet.
 
 ### 5.2 FieldWithError
 
@@ -205,8 +210,8 @@ there is one, as SourceGit's popups check their fields as they're typed.
 - **Example:** `cargo run -p mitsuami-extras --example field_with_error`:
   an "Add remote" form checked as it's typed, a URL field in a row with a
   button, and Add off until both are right.
-- **Where it has run:** AppKit (last on 2026-12-15, macOS 26), WinUI
-  (2026-12-15, Windows 11), Win32 (2026-12-20, Windows 11), GTK and
-  Kirigami (2026-12-14, Linux), the plug-in's on the calls on all five, and headless (`tests/field_with_error.rs`);
-  the composition is mitsuami's widgets alone, so it type-checks wherever
-  mitsuami does.
+- **Where it has run:** AppKit (last on 2026-12-15, macOS 26), WinUI and
+  Win32 (last on 2026-12-28, Windows 11), GTK and Kirigami (last on
+  2026-12-28, Linux), the plug-in's on the calls on all five, and headless
+  (`tests/field_with_error.rs`); the composition is mitsuami's widgets
+  alone, so it type-checks wherever mitsuami does.
