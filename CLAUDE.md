@@ -21,9 +21,10 @@ widgets every platform has natively; these are the rest.
   (and its tests on `mitsuami-ffi`). All come from git, mitsuami's `c-api`
   branch, until 3.0 is released, even those 3.0 publishes: a patch
   doesn't reach an app that takes extras from git. Patches hold the
-  tests' `mitsuami` and `mitsuami-test` on the same commit. If a widget needs something
-  mitsuami lacks, add it there first; until mitsuami publishes it, the
-  workspace builds against the sibling checkout (`../mitsuami`).
+  tests' `mitsuami` and `mitsuami-test` on the same commit. If a widget
+  needs something mitsuami lacks, add it there first: once it's pushed to
+  `c-api`, move `Cargo.lock` to it, every mitsuami crate on one commit.
+  `docs/ARCHITECTURE.md` §6 lists what changes at 3.0.
 - `crates/mitsuami-extras-ffi` is `MIMI_ROP_extras`, an extension to
   mitsuami's C API (`docs/ARCHITECTURE.md` §4): a plug-in, a library of
   its own, which libmitsuami installs beside itself and loads as an app
@@ -33,3 +34,9 @@ widgets every platform has natively; these are the rest.
   as the plug-in runs on whichever library loads it. Its header and
   registry fragment are generated: after changing the API, run
   `MITSUAMI_UPDATE_SNAPSHOTS=1 cargo test -p mitsuami-extras-ffi --test header`.
+  That needs clang-format 23.1.5 exactly, on the `PATH` or named by
+  `CLANG_FORMAT`; without it the test skips the header and still passes.
+- `tests/compat.rs` fails when the registry breaks what its baseline
+  (`registry/baseline/`) promised. Until 1.0 a break can be meant: accept
+  it with `MITSUAMI_ACCEPT_ABI_BREAK=1 cargo test -p mitsuami-extras-ffi
+  --test compat`, never just to make the test pass.
