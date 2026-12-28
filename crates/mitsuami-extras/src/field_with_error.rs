@@ -13,9 +13,15 @@ use mitsuami_widgets::prelude::*;
 /// Give the field the same `error` (`TextInput::error`), which marks it
 /// as the platform does.
 ///
-/// ```ignore
-/// let error = signal(None::<String>);
-/// FieldWithError::new(TextInput::new().bind(name).error(error), error)
+/// ```
+/// use mitsuami::prelude::*;
+/// use mitsuami_extras::FieldWithError;
+///
+/// fn name_field() -> impl View {
+///     let name = signal(String::new());
+///     let error = move || name.with(|n| n.contains(' ').then(|| "No spaces in a name".to_string()));
+///     FieldWithError::new(TextInput::new().bind(name).error(error), error)
+/// }
 /// ```
 ///
 /// It's a column holding the field, then the message, so its size and
@@ -27,11 +33,12 @@ pub struct FieldWithError<V> {
 }
 
 impl<V: View> FieldWithError<V> {
+    /// `field`, or a row with it, with `error` under it while it's `Some`.
     pub fn new(field: V, error: impl IntoValue<Option<String>>) -> FieldWithError<V> {
         FieldWithError { field, error: error.into_value(), column: Column::new() }
     }
 
-    /// The column it's in: its size, its place in its parent.
+    /// Changes the column it's in: its size, its place in its parent.
     pub fn column(mut self, f: impl FnOnce(Container) -> Container) -> FieldWithError<V> {
         self.column = f(self.column);
         self

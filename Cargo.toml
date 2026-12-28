@@ -16,7 +16,7 @@ repository = "https://github.com/Roboport-Tecnologia/mitsuami-extras"
 # mitsuami's c-api branch, and the patches put mitsuami and its test kit on
 # that branch too, for the tests: they're a host, with the one core, and
 # two copies in one process would be two cores (`docs/ARCHITECTURE.md` §4).
-# Back to the release's tag once c-api is released.
+# Caret versions once 3.0 is released (`docs/ARCHITECTURE.md` §6).
 [workspace.dependencies]
 # What views are written with, and no core: extras' widgets build on
 # whichever Ui they're given, the core's or the calls'. From git, not

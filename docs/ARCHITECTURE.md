@@ -5,13 +5,17 @@
 mitsuami shares a widget only if every platform has a native control for it
 (mitsuami's `docs/ARCHITECTURE.md` §1). Apps still need the others: a date
 picker, a calendar, an expander, a code view. This repository is where
-they're defined, and where we decide what each platform shows.
+they're defined, and where we decide what each platform shows. It has two
+so far (§5).
 
-- **A widget native everywhere belongs in mitsuami,** not here. Check all
-  four platforms (AppKit, WinUI 3, GTK 4, Qt Quick and Kirigami) first.
-- **Each widget is a mitsuami custom widget** (mitsuami §7.3): one shared
-  definition (props, events, semantics, accessibility actions) and one render
-  per platform.
+- **A widget native everywhere belongs in mitsuami,** not here. Check
+  AppKit, WinUI 3, GTK 4 and Kirigami first. mitsuami's fifth backend,
+  Win32, is experimental, and what it lacks doesn't decide.
+- **A widget with a render of its own on some platform is a mitsuami custom
+  widget** (mitsuami §7.3): one shared definition (props, events, semantics,
+  accessibility actions) and one render per platform. One that mitsuami's
+  widgets can build is a plain view, which picks what to build by
+  `ui.toolkit()`. Both widgets here are views.
 
 ## 2. Choosing each platform's render
 
@@ -63,8 +67,8 @@ library that has the C API loads as the app runs, from
 `mitsuami/extensions` beside it, a folder of `MIMI_EXTENSION_PATH`, or
 where the app says (`mimiLoadExtensionLibrary`). So whoever installs
 libmitsuami chooses whether extras comes with it, and nothing is rebuilt
-either way. libmitsuami builds and installs it beside itself with its
-`extras` option. An app enables it by name in its instance's create info;
+either way. libmitsuami builds and installs it beside itself, unless its
+`extras` option is off. An app enables it by name in its instance's create info;
 its functions are `MIMI_ERROR_FUNCTION_UNSUPPORTED` until then.
 
 Two copies of mitsuami in one process would be two cores, so the plug-in
@@ -101,15 +105,11 @@ extension built into the library they passed natively on AppKit
 (2026-12-13) and WinUI (2026-12-12).
 
 Until mitsuami 3.0 is released, the crates extras depends on come from
-git: mitsuami's `c-api` branch, and then the release's tag. That's
-`mitsuami-widgets` and `mitsuami-model` too, though 3.0 publishes them: a
-patch is the workspace's own, and an app that takes extras from git
-wouldn't have it, so it would look for them on crates.io. At the release
-they go back to caret versions. `mitsuami-sys`, `mitsuami-calls`,
-`mitsuami-ffi` (the tests' host) and `mitsuami-ffi-gen` stay on git until
-they're published. The tests' `mitsuami` and its test kit are patched to
-the same commit: without that, the git crates' copies would be second
-copies in the host.
+git, mitsuami's `c-api` branch. Patches wouldn't do for them: a patch is
+the workspace's own, and an app that takes extras from git wouldn't have
+it, so it would look for them on crates.io. The tests' `mitsuami` and its
+test kit are patched to the same commit: without that, the git crates'
+copies would be second copies in the host. §6 says what changes at 3.0.
 
 Its C header, `include/mitsuami/mitsuami_rop_extras.h`, and registry
 fragment, `registry/mimi_rop_extras.xml`, are generated from the crate's
@@ -215,3 +215,20 @@ there is one, as SourceGit's popups check their fields as they're typed.
   2026-12-28, Linux), the plug-in's on the calls on all five, and headless
   (`tests/field_with_error.rs`); the composition is mitsuami's widgets
   alone, so it type-checks wherever mitsuami does.
+
+## 6. At mitsuami 3.0
+
+extras is unreleased, and builds against 3.0's branch. When 3.0.0 is on
+crates.io, with the C API's crates (`mitsuami-sys`, `mitsuami-calls`,
+`mitsuami-ffi` and `mitsuami-ffi-gen`), these change together:
+
+- **`Cargo.toml`:** the mitsuami crates go from `git` and `branch` to caret
+  versions, and the patches and the comments about them go.
+- **`README.md`:** the status, and the dependencies under "In Rust" (marked
+  with a `3.0:` comment): versions, and no branches. The link to what
+  mitsuami needs leaves `c-api`.
+- **This document:** §4's paragraph on git, and this section.
+- **`CLAUDE.md`:** what it says of git and the `c-api` branch.
+
+Whether `mitsuami-extras-ffi` is published too isn't decided. libmitsuami
+builds it from git.

@@ -33,9 +33,9 @@ pub struct MimiTextAreaCreateInfoROP {
     /// Given back in the text area's events: `TEXT_CHANGED` as the user
     /// types.
     pub areaUserData: *mut c_void,
-    /// What shows while it's empty.
+    /// What shows while it's empty; NULL: nothing.
     pub placeholder: *const c_char,
-    /// Its text to start with.
+    /// Its text to start with; NULL: none.
     pub value: *const c_char,
 }
 
@@ -50,6 +50,9 @@ pub struct MimiFieldWithErrorCreateInfoROP {
     pub next: *const c_void,
     /// Reserved: 0.
     pub flags: MimiFieldWithErrorCreateFlagsROP,
+    /// The node the column is appended to as it's made; `MIMI_NULL_HANDLE`:
+    /// in no tree yet.
+    ///
     /// @optional
     pub parent: MimiNode,
     /// Given back in the column's events.
@@ -59,6 +62,7 @@ pub struct MimiFieldWithErrorCreateInfoROP {
     ///
     /// @reparents column
     pub content: MimiNode,
-    /// The text field the error marks: `content` itself, or a node in it.
+    /// The field the error marks, a text input, a password input or a text
+    /// area: `content` itself, or a node in it.
     pub field: MimiNode,
 }

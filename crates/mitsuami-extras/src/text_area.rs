@@ -10,9 +10,15 @@ use mitsuami_widgets::prelude::*;
 /// A [`TextArea`] with a placeholder it shows while it's empty, on every
 /// platform. The area is the app's, bound to `value`: the hint follows it.
 ///
-/// ```ignore
-/// let message = signal(String::new());
-/// TextAreaWithPlaceholder::new(TextArea::new().bind(message), message, "Commit message")
+/// ```
+/// use mitsuami::prelude::*;
+/// use mitsuami_extras::TextAreaWithPlaceholder;
+///
+/// fn commit_message() -> impl View {
+///     let message = signal(String::new());
+///     TextAreaWithPlaceholder::new(TextArea::new().bind(message), message, "Commit message")
+///         .column(|c| c.height(120))
+/// }
 /// ```
 ///
 /// It's a column holding the area, which grows to fill it, so its size is
@@ -25,11 +31,13 @@ pub struct TextAreaWithPlaceholder {
 }
 
 impl TextAreaWithPlaceholder {
+    /// `area` with `placeholder` shown while `value` is empty. Bind the
+    /// area to the same `value`. The placeholder replaces the area's own.
     pub fn new(area: TextArea, value: Signal<String>, placeholder: impl IntoValue<String>) -> TextAreaWithPlaceholder {
         TextAreaWithPlaceholder { area, value, placeholder: placeholder.into_value(), column: Column::new() }
     }
 
-    /// The column it's in: its size, its place in its parent.
+    /// Changes the column it's in: its size, its place in its parent.
     pub fn column(mut self, f: impl FnOnce(Container) -> Container) -> TextAreaWithPlaceholder {
         self.column = f(self.column);
         self

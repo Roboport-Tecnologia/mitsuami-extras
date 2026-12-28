@@ -2,8 +2,8 @@
 //!
 //! - A commit message: empty, so the placeholder shows; typing hides it,
 //!   Clear brings it back. On Qt and WinUI it's the text area's own; on
-//!   AppKit and GTK a hint over the first line, which a click goes through
-//!   to the text (try clicking on it).
+//!   AppKit, GTK and Win32 a hint over the first line, which a click goes
+//!   through to the text (try clicking on it).
 //! - The placeholder follows the app: edit it in the field under the area.
 //! - A note that starts with text: its placeholder shows only once it's
 //!   emptied.

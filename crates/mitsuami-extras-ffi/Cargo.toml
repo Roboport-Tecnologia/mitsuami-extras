@@ -7,7 +7,7 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-# Not published until the ABI settles, as mitsuami's.
+# Not published: libmitsuami builds it from git.
 publish = false
 # Its C header and registry fragment, for what packages it
 # (`DEP_MITSUAMI_EXTRAS_INCLUDE`, `DEP_MITSUAMI_EXTRAS_REGISTRY`).

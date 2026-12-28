@@ -287,7 +287,7 @@ pub unsafe extern "C" fn mimiCreateTextAreaROP(
 /// while it's empty. `column` is the one `mimiCreateTextAreaROP` made.
 ///
 /// # Safety
-/// `value` is a NUL-terminated string.
+/// `value` is null (no text) or a NUL-terminated string.
 ///
 /// @errors node
 /// @param column made=mimiCreateTextAreaROP.column
@@ -313,7 +313,7 @@ pub unsafe extern "C" fn mimiSetTextAreaValueROP(column: MimiNode, value: *const
 /// it or the hint over it does.
 ///
 /// # Safety
-/// `placeholder` is a NUL-terminated string.
+/// `placeholder` is null (none) or a NUL-terminated string.
 ///
 /// @errors node
 /// @param column made=mimiCreateTextAreaROP.column
